@@ -1,0 +1,54 @@
+{
+ "app": "Teigbuch",
+ "format": 2,
+ "schema": 10,
+ "appVersion": "2.7.0",
+ "exportedAt": "2026-11-30T09:00:00.000Z",
+ "recipes": [
+  {
+   "v": 10,
+   "id": "fx10brot",
+   "name": "Sauerteigbrot (Sicherung 2.7)",
+   "category": "bread",
+   "description": "Testrezept im Format von App 2.7.0",
+   "source": "", "tags": [], "favorite": false, "photos": [], "cover": null,
+   "yield": { "mode": "pieces", "count": 2, "pieceWeight": 850, "flour": 0, "loss": 0 },
+   "flours": [{ "name": "Weizenmehl 700 Fuchsenmühle", "pct": 100 }],
+   "water": { "pct": 72, "temp": "", "icePct": "" },
+   "oil": { "pct": 0 }, "salt": 2, "yeastType": "none", "yeastPct": 0,
+   "extras": [],
+   "preferments": [],
+   "steps": [
+    { "id": "s1", "kind": "mix", "name": "Kneten", "stage": "main", "durationMin": 10, "location": "rt", "temp": "", "notes": "", "parallel": false, "align": "" },
+    { "id": "s2", "kind": "bulk", "name": "Stockgare", "stage": "", "durationMin": 240, "location": "rt", "temp": "", "notes": "", "parallel": false, "align": "" },
+    { "id": "s3", "kind": "fold", "name": "Dehnen und falten", "stage": "", "durationMin": 90, "location": "rt", "temp": "", "notes": "", "parallel": true, "align": "start" },
+    { "id": "s4", "kind": "proof", "name": "Kalte Stückgare im Kühlschrank", "stage": "", "durationMin": 1200, "location": "fridge", "temp": "", "notes": "", "parallel": false, "align": "" },
+    { "id": "s5", "kind": "bake", "name": "Backen", "stage": "", "durationMin": 45, "location": "oven", "temp": "", "notes": "", "parallel": false, "align": "" }
+   ],
+   "ddt": 26, "notes": "", "lamination": { "pct": 0, "name": "" }, "pan": { "shape": "", "d": 0, "l": 0, "w": 0, "n": 0 }, "parts": [],
+   "createdAt": 1795600000000, "updatedAt": 1795600000000
+  }
+ ],
+ "logs": [
+  {
+   "v": 10, "id": "fx10log", "recipeId": "fx10brot", "date": "2026-11-29", "rating": 4, "sub": {},
+   "params": { "hydration": 72, "salt": 2, "count": 2, "pieceWeight": 850, "totalHours": 25 },
+   "roomTemp": "", "doughTemp": "22.6", "fridgeTemp": "7", "waterTemp": "", "iceG": "", "oven": "", "bakeTemp": "", "bakeTime": "",
+   "notes": "", "nextTime": "", "photos": [], "sessionId": null, "createdAt": 1795800000000, "updatedAt": 1795800000000,
+   "protocol": {
+    "startAt": 1795700000000, "endAt": 1795790000000, "hydration": 72, "baseHydration": 72, "dough": 1700,
+    "steps": [
+     { "name": "Anstellgut auffrischen", "kind": "prep", "loc": "rt", "plan": 5, "act": 4, "start": 1795700000000, "end": null, "par": "", "temp": "", "stage": "", "note": "", "feel": "", "photos": [], "meas": {}, "shift": null, "comp": null },
+     { "name": "Kneten", "kind": "mix", "loc": "rt", "plan": 10, "act": 12, "start": 1795700300000, "end": null, "par": "", "temp": "", "stage": "Hauptteig", "note": "", "feel": "", "photos": [], "meas": {}, "shift": null, "comp": null },
+     { "name": "Stockgare", "kind": "bulk", "loc": "rt", "plan": 240, "act": 300, "start": 1795701000000, "end": null, "par": "", "temp": "", "stage": "", "note": "", "feel": "", "photos": [], "meas": {}, "shift": null, "comp": null },
+     { "name": "Dehnen und falten", "kind": "fold", "loc": "rt", "plan": 90, "act": 401, "start": 1795701000000, "end": null, "par": "start", "temp": "", "stage": "", "note": "", "feel": "", "photos": [], "meas": {}, "shift": null, "comp": null },
+     { "name": "Kalte Stückgare im Kühlschrank", "kind": "proof", "loc": "fridge", "plan": 1440, "act": 1007, "start": 1795720000000, "end": null, "par": "", "temp": "", "stage": "", "note": "Teig etwas fest", "feel": "firm", "photos": [], "meas": { "fridge": 7 }, "shift": null, "comp": null },
+     { "name": "Backen", "kind": "bake", "loc": "oven", "plan": 45, "act": 47, "start": 1795780000000, "end": null, "par": "", "temp": "", "stage": "", "note": "", "feel": "", "photos": [], "meas": {}, "shift": null, "comp": null }
+    ],
+    "blocks": [], "changes": [], "pct": null
+   }
+  }
+ ],
+ "cultures": [],
+ "flours": []
+}

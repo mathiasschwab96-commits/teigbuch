@@ -456,6 +456,21 @@ const roundtrip = (o) => JSON.parse(JSON.stringify(o));
   check('Lange Gare mit schwachem Mehl → Manitoba-Anteil wird vorgeschlagen', man.items.some((x) => /Manitoba/.test(x.t) && x.lvl === 'warn'));
 }
 
+// ---------- 3k) Sicherung aus App 2.7 (Schema 10) → Schema 11: Backprotokoll mit Rezept-Dauer ----------
+{
+  group('Sicherung aus App 2.7 (backup-format2-app2.7.json) + Zeitvergleich zum Rezept 2.7.1');
+  const f = await load('backup-format2-app2.7.json');
+  const r = MG.importRecipe(f.recipes[0]).rec, l = MG.importLog(f.logs[0]).rec;
+  check('Rezept und Tagebuch auf aktuelles Format gebracht', r.v === MG.SCHEMA && l.v === MG.SCHEMA && MG.SCHEMA >= 11 && r.steps.length === 5 && r.steps[3].durationMin === 1200);
+  const ks = l.protocol.steps.find((s) => s.name === 'Kalte Stückgare im Kühlschrank');
+  check('Altes Protokoll unverändert: geplant/tatsächlich bleiben, „rec“/„sid“ werden NICHT erfunden', ks.plan === 1440 && ks.act === 1007 && !('rec' in ks) && !('sid' in ks) && ks.feel === 'firm' && ks.meas.fridge === 7);
+  check('Migration mehrfach ausführbar (idempotent)', JSON.stringify(MG.importLog(l).rec) === JSON.stringify(l));
+  const nl = MG.importLog({ ...roundtrip(l), protocol: { ...l.protocol, steps: [{ ...ks, rec: 1200, sid: 's4' }, { ...l.protocol.steps[0], rec: null, sid: 'cult-x' }, { ...ks, rec: 'Quatsch', sid: '<b>' }] } }).rec;
+  const [a, b, c] = nl.protocol.steps;
+  check('Neues Protokoll: Rezept-Dauer und Schritt-ID bleiben, „nicht im Rezept“ (null) bleibt null', a.rec === 1200 && a.sid === 's4' && b.rec === null && b.sid === 'cult-x');
+  check('Ungültige Rezept-Dauer → null (kein Vergleich), Schritt-ID nur als Text', c.rec === null && c.sid === '<b>');
+}
+
 // ---------- 5) Rezept aus KI-Antwort (KI-Brücke) ----------
 {
   group('Rezept aus KI-Antwort (ki-import.js)');

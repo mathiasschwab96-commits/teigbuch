@@ -564,7 +564,10 @@ export function sanitizeProtocol(p) {
       const meas = {};
       MEAS_KEYS.forEach((k) => { const v = optN(s?.meas?.[k]); if (v !== null) meas[k] = v; });
       return {
-        ...keepUnknown(s, ['name', 'kind', 'loc', 'plan', 'act', 'start', 'end', 'par', 'temp', 'stage', 'note', 'feel', 'photos', 'meas', 'shift', 'comp']),
+        ...keepUnknown(s, ['name', 'kind', 'loc', 'plan', 'rec', 'sid', 'act', 'start', 'end', 'par', 'temp', 'stage', 'note', 'feel', 'photos', 'meas', 'shift', 'comp']),
+        // Ab Schema 11: Dauer laut Rezept (null = Schritt steht nicht im Rezept) und Rezept-Schritt-ID.
+        // Fehlt „rec“ (ältere Einträge), bleibt das Feld weg – die App vergleicht dann über das Rezept.
+        ...(s && 'rec' in s ? { rec: optN(s.rec) } : {}), ...(s?.sid ? { sid: str(s.sid, 40) } : {}),
         name: str(s?.name, 120), kind: pick(s?.kind, STEP_KINDS, 'other'), loc: pick(s?.loc, LOCATIONS, 'rt'),
         plan: optN(s?.plan), act: optN(s?.act), start: optN(s?.start), end: optN(s?.end),
         par: s?.par === 'end' || s?.par === 'start' ? s.par : '', temp: str(s?.temp, 40), stage: str(s?.stage, 80),

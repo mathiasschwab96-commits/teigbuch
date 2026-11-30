@@ -53,8 +53,9 @@ export const FLOUR_TYPES = [
   T('w-voll', 'weizen', '', 'Weizenvollkornmehl', 'Vollkorn', { pr: [12, 14], wv: 220, abs: 68, cap: 78, whole: true, ash: 'ca. 1,5–2 %', note: 'Ganzes Korn inkl. Keim: 5–10 %-Punkte mehr Wasser, Quellzeit oder Autolyse hilft; wird schneller ranzig.' }),
   T('w-bread', 'weizen', '', 'Bread Flour', 'Bread Flour', { pr: [12.5, 14], wv: 300, abs: 64, cap: 75, rx: /bread flour|strong (white )?flour/, note: 'Englisch-amerikanisches Brotmehl – kräftig, gut für lange Führung.' }),
   // Dinkel
-  T('at-dfein', 'dinkel', 'AT', 'Dinkelfeinmehl', 'Dinkelfeinmehl', { eq: '≈ DE Type 630', pr: [12, 14], wv: 180, abs: 56, cap: 65, rx: /feinmehl|\bd\s?700\b/, nums: [700], note: 'Österreichisches helles Dinkelmehl.' }),
-  T('de-d630', 'dinkel', 'DE', 'Dinkelmehl 630', 'Type 630', { eq: '≈ AT Dinkelfeinmehl', pr: [12, 14], wv: 180, abs: 56, cap: 65, ash: 'bis 0,90 %', nums: [630], def: true, note: 'Helles Dinkelmehl – feinporig, mild-nussig.' }),
+  // ID bleibt 'at-dfein' (steht in Sicherungen) – nur Anzeige ab 2.7.1 „D700“
+  T('at-dfein', 'dinkel', 'AT', 'Dinkelmehl 700', 'D700 (fein)', { eq: '≈ DE Type 630–812', pr: [12, 14], wv: 180, abs: 56, cap: 65, rx: /feinmehl|\bd\s?700\b/, nums: [700], note: 'Österreichisches helles Dinkelmehl (auch „Dinkelfeinmehl“).' }),
+  T('de-d630', 'dinkel', 'DE', 'Dinkelmehl 630', 'Type 630', { eq: '≈ AT D700', pr: [12, 14], wv: 180, abs: 56, cap: 65, ash: 'bis 0,90 %', nums: [630], def: true, note: 'Helles Dinkelmehl – feinporig, mild-nussig.' }),
   T('de-d812', 'dinkel', 'DE', 'Dinkelmehl 812', 'Type 812', { pr: [12.5, 14], wv: 180, abs: 58, cap: 67, nums: [812], note: 'Halbhelles Dinkelmehl.' }),
   T('de-d1050', 'dinkel', 'DE', 'Dinkelmehl 1050', 'Type 1050', { pr: [13, 14.5], wv: 170, abs: 61, cap: 69, nums: [1050], note: 'Dunkles Dinkelmehl – aromatisch, bindet mehr Wasser.' }),
   T('d-voll', 'dinkel', '', 'Dinkelvollkornmehl', 'Vollkorn', { pr: [13, 15], wv: 170, abs: 64, cap: 73, whole: true, note: 'Dinkel-Vollkorn: ein Kochstück oder lange Quellzeit hält die Krume saftig.' }),

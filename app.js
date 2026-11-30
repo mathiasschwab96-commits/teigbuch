@@ -20,7 +20,7 @@ import * as X from './extras.js';
 import * as KI from './ki-import.js';
 
 const { calc, fmtG, fmtPct, fmtNum, fmtDur, fmtRel, fmtTime, fmtCountdown, planInfo, uid, num, PF_TYPES, STEP_KINDS, LOCATIONS, TEMPLATES } = C;
-const VERSION = '2.7.0';
+const VERSION = '2.7.1';
 const EXPORT_META = { schema: MG.SCHEMA, appVersion: VERSION };
 // Einheitlicher Weg für ALLE Daten von außen (Datei, QR, Sync): erst migrieren, dann bereinigen
 const { importRecipe, importLog } = MG;
@@ -828,7 +828,7 @@ function logCard(l, r) {
   return `<a class="card log-card" href="#/log/${r.id}/${l.id}">
     ${ph ? `<span class="ph log-thumb"><img data-photo="${ph}" alt=""></span>` : ''}
     <span class="grow"><span class="row between"><b>${fmtDate(l.date)}</b>${l.rating ? stars(l.rating) : '<small class="muted">–</small>'}</span>
-      <small class="muted">${[hyd && `💧 ${fmtPct(hyd)}`, l.params?.pan && `⭕ ${esc(l.params.pan)}`, l.protocol && protoSum(l.protocol)].filter(Boolean).join(' · ')}</small>
+      <small class="muted">${[hyd && `💧 ${fmtPct(hyd)}`, l.params?.pan && `⭕ ${esc(l.params.pan)}`, l.protocol && protoSum(l.protocol, byId(l.recipeId))].filter(Boolean).join(' · ')}</small>
       ${note ? `<span class="log-note">${esc(note)}</span>` : ''}</span></a>`;
 }
 
@@ -1934,7 +1934,6 @@ function vSession(sid) {
       ${rep}
       ${cur.notes ? `<div class="ht-notes">${noteHtml(cur.notes, sq.ing(cur), sq.factor)}</div>` : ''}
       ${sideSteps(s, tl, cur, now)}
-      ${measBox(s, cur)}
       <div class="ht-tools">
         ${hasDone(s) ? `<button class="btn sm" data-action="stepBack" data-id="${s.id}" aria-label="Einen Schritt zurück">↶ Zurück</button>` : ''}
         <button class="btn sm" data-action="stepShift" data-id="${s.id}" data-i="${cur.i}" data-min="-15">−15</button>
@@ -1944,13 +1943,12 @@ function vSession(sid) {
       </div>
     </div>`;
   }
-  // Laufender Schritt: Zutaten (nur beim Vermengen) und darunter der Weiter-Knopf
+  // Laufender Schritt: Reiter Zutaten · Anpassen · Notieren und darunter der Weiter-Knopf
   let goHtml = '';
   if (s.status === 'active' && cur && !planned) {
-    const stg = stepIngredients(s, cur);
     const next = nextMain(tl, cur.i);
-    goHtml = `${stg ? `<section class="card step-ing" data-tk="${s.id}:${cur.i}"><div class="card-h"><b>🧾 Zutaten: ${esc(stg.title)}</b><small class="muted">${stg.hint ? `${esc(stg.hint)} · ` : ''}antippen zum Abhaken</small></div>${ingTable('', '', stg.rows)}${adjBox(s, stg)}</section>` : ''}
-      <button class="btn primary big block step-go" data-action="stepDone" data-id="${s.id}" data-i="${cur.i}">${icon('check')} ${next ? `Weiter: ${esc(next.name)}` : 'Fertig'}</button>`;
+    goHtml = `<div class="step-box">${stepTabs(s, cur)}
+      <button class="btn primary big block step-go" data-action="stepDone" data-id="${s.id}" data-i="${cur.i}">${icon('check')} ${next ? `Weiter: ${esc(next.name)}` : 'Fertig'}</button></div>`;
   }
   const html = `
   <header class="top sub"><a class="icon-btn" href="#/bake" aria-label="Zurück">${icon('back')}</a><div class="grow"><div class="eyebrow">Backvorgang</div><h1 class="title sm">${esc(s.recipeName)}</h1></div>
@@ -2162,7 +2160,7 @@ function sideSteps(s, tl, cur, now) {
     ${x.start <= now ? `<button class="icon-btn" data-action="stepDone" data-id="${s.id}" data-i="${x.i}" aria-label="${esc(x.name)} erledigt">${icon('check')}</button>` : ''}</div>`).join('')}</div>`;
 }
 // „🎨 Anpassen“ unter den Zutaten eines Schritts (eingeklappt)
-function adjBox(s, stg) {
+function adjBox(s, stg, bare = false) {
   if (!feat('adjust') || !stg?.stage) return '';
   const st = stg.stage, cake = s.calc?.kind === 'cake', key = `${s.id}:${st}`;
   const c = sessCalc(s), c0 = sessCalc(s, false), changed = !!s.adjust?.[st];
@@ -2195,8 +2193,9 @@ function adjBox(s, stg) {
   const addForm = addMode === 'flour' ? `${myPick.length ? `<div class="chips">${myPick.map((m) => `<button class="chip mine" style="--fc:${fColor(m)}" data-action="adjPickFlour" data-v="${esc(m.name)}">${fDot(m)} ${esc(m.name)}</button>`).join('')}</div>` : ''}
       <div class="row gap line adj-add"><input class="in grow adj-n" list="adj-flours" placeholder="Mehlsorte" aria-label="Mehlsorte">
       ${flourRows.length ? `<select class="in w110 adj-sw" aria-label="dazu oder statt">${['<option value="">dazu</option>', ...flourRows.map((r) => `<option value="${esc(r.key)}">statt ${esc(r.name)}</option>`)].join('')}</select>` : ''}
-      <span class="unit-in w90"><input class="in adj-g" inputmode="decimal" placeholder="${flourRows.length ? 'gleich' : '0'}" aria-label="Menge"><span class="u">g</span></span>
+      <span class="unit-in w90"><input class="in adj-g" inputmode="decimal" placeholder="0" aria-label="Menge"><span class="u">g</span></span>
       <button class="icon-btn tonal" data-action="adjAddFlour" ${a('')} aria-label="Mehl übernehmen">${icon('check')}</button></div>
+      ${flourRows.length ? '<small class="muted">„statt …“: die Menge wird vom alten Mehl abgezogen – leer = ganz tauschen.</small>' : ''}
       <datalist id="adj-flours">${[...new Set([...myPick.map((m) => m.name), ...flourRows.map((r) => r.name), ...X.FLOUR_NAMES])].map((n) => `<option value="${esc(n)}">`).join('')}</datalist>`
     : addMode === 'item' ? `<div class="row gap line adj-add"><input class="in grow adj-n" list="adj-items" placeholder="Zutat, z. B. Honig" aria-label="Zutat">
       <span class="unit-in w90"><input class="in adj-g" inputmode="decimal" placeholder="0" aria-label="Menge"><span class="u">g</span></span>
@@ -2208,9 +2207,7 @@ function adjBox(s, stg) {
     canFlour && `<button class="chip ${addMode === 'flour' ? 'on' : ''}" data-action="adjAddOpen" ${a('data-m="flour"')}>⇄ Mehlsorte</button>`,
     canItem && `<button class="chip ${addMode === 'item' ? 'on' : ''}" data-action="adjAddOpen" ${a('data-m="item"')}>＋ Zutat</button>`,
   ].filter(Boolean);
-  return `<details class="adj" data-adj="${esc(key)}" ${S.adjOpen === key ? 'open' : ''}>
-    <summary>🎨 Anpassen${changed ? ` <small class="muted">· ${cake ? 'angepasst' : `jetzt ${fmtPct(c.totals.hydration)}`}</small>` : ''}</summary>
-    ${rows.map((r) => `<div class="adj-row ${r.chg ? 'chg' : ''}"><span>${r.type === 'flour' && myF(r.name) ? fDot(myF(r.name)) : ''}${esc(r.name)}</span>${field(r)}</div>`).join('')}
+  const inner = `${rows.map((r) => `<div class="adj-row ${r.chg ? 'chg' : ''}"><span>${r.type === 'flour' && myF(r.name) ? fDot(myF(r.name)) : ''}${esc(r.name)}</span>${field(r)}</div>`).join('')}
     ${hasWater ? `<div class="adj-row"><span>Ziel-Hydration <small class="muted">gesamt</small></span><span class="unit-in w90"><input class="in" inputmode="decimal" data-change="adjHyd" data-id="${s.id}" data-st="${esc(st)}" value="${fmtIn(c.totals.hydration, 1)}" aria-label="Ziel-Hydration"><span class="u">%</span></span></div>` : ''}
     ${chips.length ? `<div class="chips">${chips.join('')}</div>` : ''}
     ${addForm}
@@ -2218,7 +2215,12 @@ function adjBox(s, stg) {
       hasWater ? (v) => `<button class="btn sm primary" data-action="adjHydSet" data-id="${s.id}" data-st="${esc(st)}" data-v="${v}">Wasser anpassen</button>` : null)}
     ${cake ? `<div class="row gap line"><input class="in grow" id="adj-in" placeholder="Zutat dazu …"><input class="in w70" id="adj-iv" inputmode="decimal" placeholder="0"><select class="in w80" id="adj-iu">${C.UNITS.map((u) => `<option>${u}</option>`).join('')}</select><button class="icon-btn tonal" data-action="adjAddItem" data-id="${s.id}" data-st="${esc(st)}" aria-label="Zutat hinzufügen">${icon('plus')}</button></div>` : ''}
     <div class="adj-info">${info}</div>
-    ${align || changed ? `<div class="row gap wrap">${align ? `<button class="btn sm" data-action="adjAlign" data-id="${s.id}">Salz/Hefe angleichen</button>` : ''}${changed ? `<button class="btn sm ghost" data-action="adjReset" data-id="${s.id}" data-st="${esc(st)}">↶ Rezeptmengen</button>` : ''}</div>` : ''}
+    ${align || changed ? `<div class="row gap wrap">${align ? `<button class="btn sm" data-action="adjAlign" data-id="${s.id}">Salz/Hefe angleichen</button>` : ''}${changed ? `<button class="btn sm ghost" data-action="adjReset" data-id="${s.id}" data-st="${esc(st)}">↶ Rezeptmengen</button>` : ''}</div>` : ''}`;
+  // bare: als Reiter im Backvorgang (ohne Aufklapp-Zeile)
+  if (bare) return `<div class="adj adj-bare" data-adj="${esc(key)}">${changed ? `<div class="adj-now muted small">${cake ? 'angepasst' : `jetzt ${fmtPct(c.totals.hydration)}`}</div>` : ''}${inner}</div>`;
+  return `<details class="adj" data-adj="${esc(key)}" ${S.adjOpen === key ? 'open' : ''}>
+    <summary>🎨 Anpassen${changed ? ` <small class="muted">· ${cake ? 'angepasst' : `jetzt ${fmtPct(c.totals.hydration)}`}</small>` : ''}</summary>
+    ${inner}
   </details>`;
 }
 
@@ -2309,7 +2311,7 @@ function noteSum(st) {
   return [measLabel(st.meas), st.feel && `🤲 ${C.FEELS[st.feel]}`, st.note && '✏️ Notiz', st.photos?.length && `📷 ${st.photos.length}`].filter(Boolean).join(' · ');
 }
 // „📝 Notieren“: Temperaturen, Teiggefühl, Notiz und Fotos zum laufenden Schritt – alles in einem eingeklappten Bereich
-function measBox(s, cur) {
+function measBox(s, cur, bare = false) {
   const step = s.steps[cur.i], m = step.meas || {};
   const water = s.calc?.kind !== 'cake' && isMainMix(cur);
   const def = water ? measDefaults(s) : {};
@@ -2317,15 +2319,31 @@ function measBox(s, cur) {
   const shown = { ...def, ...(water ? waterOverrides(s) : {}), ...m };
   const feel = s.calc?.kind !== 'cake' && FEEL_KINDS.has(cur.kind);
   const at = `data-id="${s.id}" data-i="${cur.i}"`;
-  return `<details class="meas" data-meas="${s.id}:${cur.i}" ${S.measOpen === `${s.id}:${cur.i}` ? 'open' : ''}><summary>📝 <span id="meas-sum">${noteSum(step) || 'Notieren'}</span> <small class="muted">${noteSum(step) ? '' : feel ? 'Temperatur, Teiggefühl, Notiz, Foto' : 'Temperatur, Notiz, Foto'}</small></summary>
+  const head = bare ? `<div class="meas meas-bare" data-meas="${s.id}:${cur.i}">`
+    : `<details class="meas" data-meas="${s.id}:${cur.i}" ${S.measOpen === `${s.id}:${cur.i}` ? 'open' : ''}><summary>📝 <span id="meas-sum">${noteSum(step) || 'Notieren'}</span> <small class="muted">${noteSum(step) ? '' : feel ? 'Temperatur, Teiggefühl, Notiz, Foto' : 'Temperatur, Notiz, Foto'}</small></summary>`;
+  return `${head}
     ${feel ? `<div class="meas-l">Teiggefühl</div><div class="seg small feel">${Object.entries(C.FEELS).map(([k, l]) => `<button class="${step.feel === k ? 'on' : ''}" data-action="stepFeel" ${at} data-v="${k}">${l}</button>`).join('')}</div>` : ''}
     <div class="meas-row">${fields.map(([k, l, u]) => `<label><small>${k === 'dough' ? 'Teig (z. B. nach Kneten)' : k === 'water' ? 'Wassertemperatur' : k === 'ice' ? 'davon Eis' : l}</small><span class="unit-in"><input class="in" inputmode="decimal" data-change="meas" ${at} data-k="${k}" value="${shown[k] !== undefined && shown[k] !== '' ? fmtIn(shown[k], k === 'ice' ? 0 : 1) : ''}"><span class="u">${u}</span></span></label>`).join('')}</div>
     ${water && (def.water !== undefined || def.ice !== undefined) ? '<small class="muted">Wasser/Eis sind aus dem Rezept vorbelegt – ändere sie, falls du es heute anders machst.<br></small>' : ''}
     <textarea class="in note-in" rows="2" data-change="stepNote" ${at} placeholder="Notiz zu diesem Schritt, z. B. „Teig sehr klebrig“">${esc(step.note || '')}</textarea>
     <div class="thumbs">${(step.photos || []).map((p) => `<button class="ph thumb" data-action="viewPhoto" data-id="${p}"><img data-photo="${p}" alt=""></button>`).join('')}
-      <label class="thumb add">${icon('camera')}<span>Foto</span><input type="file" accept="image/*" capture="environment" hidden data-change="stepPhoto" ${at}></label></div>
+      <label class="thumb add">${icon('camera')}<span>Foto</span><input type="file" accept="image/*" hidden data-change="stepPhoto" ${at}></label></div>
     <small class="muted">Alles landet automatisch im Tagebuch.${feat('tempComp') ? ' Die Raumtemperatur passt die Garzeiten an.' : ''}</small>
-  </details>`;
+  ${bare ? '</div>' : '</details>'}`;
+}
+// Laufender Schritt: Reiter 🧾 Zutaten · 🎨 Anpassen · 📝 Notieren – immer nur einer offen, vorausgewählt Zutaten
+// (gibt es im Schritt keine Zutaten, ist zunächst nichts offen). Darunter der Weiter-Knopf, der beim Scrollen sichtbar bleibt.
+function stepTabs(s, cur) {
+  const stg = stepIngredients(s, cur), key = `${s.id}:${cur.i}`, step = s.steps[cur.i];
+  const adj = stg ? adjBox(s, stg, true) : '';
+  const def = stg ? 'ing' : '';
+  const sel = S.bakeTab?.key === key ? S.bakeTab.tab : def;
+  const dot = '<i class="tab-dot" aria-label="(eingetragen)"></i>';
+  const tabs = [stg && ['ing', '🧾 Zutaten', ''], adj && ['adj', '🎨 Anpassen', s.adjust?.[stg.stage] ? dot : ''], ['meas', '📝 Notieren', noteSum(step) ? dot : '']].filter(Boolean);
+  const panel = sel === 'ing' && stg ? `<section class="card step-ing" data-tk="${key}"><div class="card-h"><b>${esc(stg.title)}</b><small class="muted">${stg.hint ? `${esc(stg.hint)} · ` : ''}antippen zum Abhaken</small></div>${ingTable('', '', stg.rows)}</section>`
+    : sel === 'adj' && adj ? `<section class="card step-pane">${adj}</section>`
+    : sel === 'meas' ? `<section class="card step-pane">${measBox(s, cur, true)}</section>` : '';
+  return `<div class="seg step-tabs" role="tablist">${tabs.map(([k, l, d]) => `<button role="tab" aria-selected="${sel === k}" class="${sel === k ? 'on' : ''}" data-action="bakeTab" data-key="${key}" data-v="${k}" data-on="${sel === k ? 1 : ''}">${l}${d}</button>`).join('')}</div>${panel}`;
 }
 function compNote(st) {
   if (!st._comp) return '';
@@ -2390,34 +2408,60 @@ function buildProtocol(s) {
     hydration: cake ? null : c.totals.hydration, baseHydration: cake ? null : c0.totals.hydration, dough: cake ? c.total : c.D,
     steps: tl.map((x) => {
       const b = s.steps[x.i];
-      return { name: x.name, kind: x.kind, loc: x.location, plan: num(b.durationMin), act: x.doneAt ? Math.max(0, Math.round((x.doneAt - x.start) / 60000)) : null,
+      return { name: x.name, kind: x.kind, loc: x.location, plan: num(b.durationMin), rec: sessRecDur(b), sid: b.id || '', act: x.doneAt ? Math.max(0, Math.round((x.doneAt - x.start) / 60000)) : null,
         start: x.start, end: x.doneAt || null, par: x.parallel ? (x.align === 'end' ? 'end' : 'start') : '', temp: x.temp || '', stage: stName(stageOfStep(s, x)),
         note: b.note || '', feel: b.feel || '', photos: b.photos || [], meas: b.meas || {}, shift: num(b.shiftMin) || null, comp: x._comp ? Math.round(num(x.durationMin) - num(b.shiftMin)) : null };
     }),
     blocks, changes, pct: changes.length ? protoPct(c) : null,
   };
 }
-// Abweichung eines Schritts: erst ab 5 min bzw. 10 % zählt sie (sonst wird es unruhig)
-const protoDelta = (p) => {
-  if (p.act === null || p.act === undefined || p.plan === null) return 0;
-  const d = p.act - p.plan;
-  return Math.abs(d) >= Math.max(5, 0.1 * p.plan) ? d : 0;
+// Dauer laut Rezept zu einem Schritt des Backtags: ohne Planer-Änderungen (Gärzeit, Nachtruhe) – Kultur-Schritte
+// stehen nicht im Rezept (null)
+function sessRecDur(b) {
+  if (b.cultureId || /^cultr?-/.test(b.id || '')) return null;
+  return b._dur !== undefined ? num(b._dur) : Math.max(0, num(b.durationMin) - num(b._adj));
+}
+// Vergleichswert „Rezept“ eines Protokoll-Schritts: ab 2.7.1 gespeichert (rec), bei älteren Einträgen aus dem
+// Rezept (Schritt-ID, sonst eindeutiger Name). Kein Rezeptschritt → kein Vergleich.
+function protoRec(p, r) {
+  if (p.rec !== undefined && p.rec !== '') return p.rec === null ? null : num(p.rec);
+  const steps = r?.steps || [];
+  const hit = (p.sid && steps.find((x) => x.id === p.sid)) || (() => { const m = steps.filter((x) => x.name === p.name); return m.length === 1 ? m[0] : null; })();
+  return hit ? num(hit.durationMin) : null;
+}
+// Abweichung eines Schritts zum Rezept: erst ab 5 min bzw. 10 % zählt sie (sonst wird es unruhig)
+const protoDelta = (p, r) => {
+  const ref = protoRec(p, r);
+  if (p.act === null || p.act === undefined || ref === null) return 0;
+  const d = p.act - ref;
+  return Math.abs(d) >= Math.max(5, 0.1 * ref) ? d : 0;
 };
-function protoSum(pr) {
+// Abweichende Dauern eines Backtags, die sich ins Rezept übernehmen lassen: nur Schritte nacheinander (nebenher
+// erledigte Schritte werden oft erst später abgehakt), gerundet auf 5 min
+function logTimes(l, r) {
+  if (!l?.protocol?.steps || !r?.steps) return [];
+  return l.protocol.steps.filter((p) => !p.par && protoDelta(p, r)).map((p) => {
+    const st = (p.sid && r.steps.find((x) => x.id === p.sid)) || (r.steps.filter((x) => x.name === p.name).length === 1 ? r.steps.find((x) => x.name === p.name) : null);
+    return st && { st, to: Math.max(1, num(p.act) >= 30 ? Math.round(num(p.act) / 5) * 5 : Math.round(num(p.act))) };
+  }).filter((x) => x && x.to !== num(x.st.durationMin));
+}
+// Gesamtdauer laut Rezept (Schritte nacheinander, nur solche aus dem Rezept)
+const protoRecTotal = (pr, r) => (pr?.steps || []).filter((s) => !s.par).reduce((a, s) => a + (protoRec(s, r) ?? 0), 0);
+function protoSum(pr, r) {
   const st = pr.steps || [];
-  const up = st.filter((p) => protoDelta(p) > 0).length, dn = st.filter((p) => protoDelta(p) < 0).length;
+  const up = st.filter((p) => protoDelta(p, r) > 0).length, dn = st.filter((p) => protoDelta(p, r) < 0).length;
   const feels = [...new Set(st.map((p) => p.feel).filter(Boolean))].map((f) => C.FEELS[f]);
-  return [up && `${up} länger`, dn && `${dn} kürzer`, !up && !dn && st.some((p) => p.act !== null) && 'wie geplant',
+  return [up && `${up} länger`, dn && `${dn} kürzer`, !up && !dn && st.some((p) => p.act !== null) && 'wie im Rezept',
     pr.changes?.length && `🎨 ${pr.changes.length} angepasst`, feels.length && `🤲 ${feels.join(', ')}`,
     st.some((p) => p.note) && '✏️', st.some((p) => p.photos?.length) && '📷'].filter(Boolean).join(' · ');
 }
-function protoRow(p, i, edit) {
-  const d = protoDelta(p);
+function protoRow(p, i, edit, r) {
+  const d = protoDelta(p, r), ref = protoRec(p, r);
   const extra = [p.feel && `🤲 ${C.FEELS[p.feel]}`, measLabel(p.meas), p.comp && `🌡️ Temperatur-Ausgleich: ${fmtDur(p.comp)}`, p.shift && `${p.shift > 0 ? '+' : '−'}${fmtDur(Math.abs(p.shift))} per Knopf`].filter(Boolean);
   const hh = Math.floor(num(p.act) / 60), mm = Math.round(num(p.act) % 60);
   return `<li class="tl-i loc-${p.loc} ${p.par ? 'par' : ''}"><div class="tl-dot">${kindOf(p.kind).icon}</div><div class="tl-c">
     <div class="tl-h"><b>${esc(p.name)}</b><span class="tl-when">${p.start ? fmtTime(p.start) : ''}</span></div>
-    <div class="tl-m">${p.par ? '<span class="par-tag">nebenher</span> · ' : ''}geplant ${fmtDur(p.plan)}${p.act !== null ? ` · tatsächlich <b>${fmtDur(p.act)}</b>` : ' · <span class="muted">nicht erledigt</span>'}${d ? ` <span class="delta ${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${fmtDur(Math.abs(d))}</span>` : ''}</div>
+    <div class="tl-m">${p.par ? '<span class="par-tag">nebenher</span> · ' : ''}${ref !== null ? `Rezept ${fmtDur(ref)}` : 'nicht im Rezept'}${p.act !== null ? ` · tatsächlich <b>${fmtDur(p.act)}</b>` : ' · <span class="muted">nicht erledigt</span>'}${d ? ` <span class="delta ${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${fmtDur(Math.abs(d))}</span>` : ''}</div>
     ${edit && p.act !== null ? `<div class="row gap dur proto-edit"><span class="unit-in"><input class="in" inputmode="numeric" data-change="protoAct" data-i="${i}" data-part="h" value="${hh}" aria-label="Stunden"><span class="u">h</span></span><span class="unit-in"><input class="in" inputmode="numeric" data-change="protoAct" data-i="${i}" data-part="m" value="${mm}" aria-label="Minuten"><span class="u">min</span></span></div>` : ''}
     ${extra.length ? `<div class="tl-m">${extra.map(esc).join(' · ')}</div>` : ''}
     ${p.note ? `<div class="tl-n">✏️ ${esc(p.note)}</div>` : ''}
@@ -2429,10 +2473,11 @@ function protoSection(l) {
   if (!pr) {
     return l.sessionId && sessById(l.sessionId) ? `<div class="hint-card small"><div>⏱ Der Backvorgang zu diesem Eintrag ist noch auf dem Gerät.</div><button class="btn sm" data-action="protoFromSession">Ablauf übernehmen</button></div>` : '';
   }
+  const r = byId(l.recipeId);
   const hyd = pr.hydration !== null && pr.baseHydration !== null && Math.abs(pr.hydration - pr.baseHydration) > 0.05 ? ` · Hydration ${fmtPct(pr.baseHydration)} → ${fmtPct(pr.hydration)}` : '';
-  return `<details class="card proto" ${S.protoEdit ? 'open' : ''}><summary>⏱ Ablauf <small class="muted">${protoSum(pr) || `${pr.steps.length} Schritte`}</small></summary>
+  return `<details class="card proto" ${S.protoEdit ? 'open' : ''}><summary>⏱ Ablauf <small class="muted">${protoSum(pr, r) || `${pr.steps.length} Schritte`}</small></summary>
     ${pr.changes?.length ? `<div class="proto-chg">🎨 <b>Angepasst</b>${hyd}<br>${pr.changes.map((c) => `${esc(c.name)}: ${esc(c.from)} → <b>${esc(c.to)}</b>`).join('<br>')}</div>` : ''}
-    <ol class="tl">${pr.steps.map((p, i) => protoRow(p, i, S.protoEdit)).join('')}</ol>
+    <ol class="tl">${pr.steps.map((p, i) => protoRow(p, i, S.protoEdit, r)).join('')}</ol>
     ${pr.steps.some((p) => p.act !== null) ? `<button class="btn sm ghost" data-action="protoEdit">${S.protoEdit ? `${icon('check')} Fertig` : '✎ Zeiten korrigieren'}</button>` : ''}
   </details>
   ${pr.blocks?.length ? `<details class="card"><summary>🧾 Zutaten dieses Backtags${pr.hydration !== null ? ` <small class="muted">${fmtPct(pr.hydration)}</small>` : ''}</summary>
@@ -2529,14 +2574,14 @@ function vLogView(rid, lid, q) {
   } else if (tab === 'proc') {
     if (!pr?.steps?.length) body = '<div class="empty small"><p>Für diesen Eintrag gibt es keinen gespeicherten Ablauf.</p></div>';
     else {
-      const planT = pr.steps.filter((s) => !s.par).reduce((a, s) => a + num(s.plan), 0);
+      const recT = protoRecTotal(pr, r);
       const actT = pr.endAt && pr.startAt ? (pr.endAt - pr.startAt) / 60000 : null;
-      body = `<div class="lv-sum">⏱ Gesamt <b>${actT !== null ? fmtDur(actT) : '–'}</b> <span class="muted">geplant ${fmtDur(planT)}</span><br><small class="muted">${protoSum(pr)}</small></div>
+      body = `<div class="lv-sum">⏱ Gesamt <b>${actT !== null ? fmtDur(actT) : '–'}</b>${recT ? ` <span class="muted">Rezept ${fmtDur(recT)}</span>` : ''}<br><small class="muted">${protoSum(pr, r)}</small></div>
         <div class="pt">${pr.steps.map((s) => {
-          const d = protoDelta(s), extra = [s.feel && `🤲 ${C.FEELS[s.feel]}`, measLabel(s.meas), s.comp && `🌡️ Ausgleich ${fmtDur(s.comp)}`, s.shift && `${s.shift > 0 ? '+' : '−'}${fmtDur(Math.abs(s.shift))} per Knopf`].filter(Boolean);
+          const d = protoDelta(s, r), ref = protoRec(s, r), extra = [s.feel && `🤲 ${C.FEELS[s.feel]}`, measLabel(s.meas), s.comp && `🌡️ Ausgleich ${fmtDur(s.comp)}`, s.shift && `${s.shift > 0 ? '+' : '−'}${fmtDur(Math.abs(s.shift))} per Knopf`].filter(Boolean);
           const icons = [s.note && '📝', s.photos?.length && '📷', s.feel && '🤲'].filter(Boolean).join(' ');
           const more = extra.length || s.note || s.photos?.length;
-          const row = `<span class="pt-t">${s.start ? fmtTime(s.start) : ''}</span><span class="pt-n">${s.par ? '┗ ' : ''}${kindOf(s.kind).icon} ${esc(s.name)}${d ? `<small>geplant ${fmtDur(s.plan)}</small>` : ''}</span><span class="pt-d">${s.act !== null ? fmtDur(s.act) : '–'}${icons ? `<small>${icons}</small>` : ''}</span>${deltaPill(d)}`;
+          const row = `<span class="pt-t">${s.start ? fmtTime(s.start) : ''}</span><span class="pt-n">${s.par ? '┗ ' : ''}${kindOf(s.kind).icon} ${esc(s.name)}${d ? `<small>Rezept ${fmtDur(ref)}</small>` : ref === null ? '<small>nicht im Rezept</small>' : ''}</span><span class="pt-d">${s.act !== null ? fmtDur(s.act) : '–'}${icons ? `<small>${icons}</small>` : ''}</span>${deltaPill(d)}`;
           return more ? `<details class="pt-r ${s.par ? 'par' : ''}"><summary>${row}</summary><div class="pt-x">${extra.length ? `<div class="muted small">${extra.map(esc).join(' · ')}</div>` : ''}${s.note ? `<div class="tl-n">✏️ ${esc(s.note)}</div>` : ''}${s.photos?.length ? `<div class="thumbs">${s.photos.map((ph) => `<button class="ph thumb" data-action="viewPhoto" data-id="${ph}"><img data-photo="${ph}" alt=""></button>`).join('')}</div>` : ''}</div></details>`
             : `<div class="pt-r ${s.par ? 'par' : ''}"><div class="pt-s">${row}</div></div>`;
         }).join('')}</div>
@@ -2547,20 +2592,20 @@ function vLogView(rid, lid, q) {
     const cover = (l.photos || [])[0];
     const recHyd = pr?.baseHydration ?? num(r.water?.pct);
     const tile = (k, v, sub = '') => `<div class="lv-tile"><small>${k}</small><b>${v}</b>${sub ? `<small class="muted">${sub}</small>` : ''}</div>`;
-    const planT = pr?.steps?.length ? pr.steps.filter((s) => !s.par).reduce((a, s) => a + num(s.plan), 0) / 60 : null;
+    const planT = pr?.steps?.length ? protoRecTotal(pr, r) / 60 : null;
     const tiles = [
       !cake && num(p.hydration) > 0 && tile('💧 Hydration', fmtPct(p.hydration), Math.abs(num(p.hydration) - recHyd) > 0.05 ? `Rezept ${fmtPct(recHyd)}` : ''),
       cake ? (p.pan && tile('⭕ Form', esc(p.pan))) : (num(p.count) > 0 && tile('⚖️ Menge', `${fmtNum(p.count, 0)} × ${fmtNum(p.pieceWeight, 0)} g`)),
-      num(p.totalHours) > 0 && tile('⏱ Gesamtzeit', `${fmtNum(p.totalHours)} h`, planT ? `geplant ${fmtNum(planT)} h` : ''),
+      num(p.totalHours) > 0 && tile('⏱ Gesamtzeit', `${fmtNum(p.totalHours)} h`, planT ? `Rezept ${fmtNum(planT)} h` : ''),
       (l.doughTemp || l.roomTemp) && tile('🌡️ Temperatur', l.doughTemp ? `Teig ${esc(l.doughTemp)} °C` : `Raum ${esc(l.roomTemp)} °C`, l.doughTemp && l.roomTemp ? `Raum ${esc(l.roomTemp)} °C` : ''),
       (l.oven || l.bakeTemp || l.bakeTime) && tile('🔥 Ofen', esc(l.bakeTemp ? `${l.bakeTemp} °C` : l.oven), [l.bakeTemp && l.oven, l.bakeTime].filter(Boolean).map(esc).join(' · ')),
     ].filter(Boolean);
-    const devs = (pr?.steps || []).map((s) => ({ s, d: protoDelta(s) })).filter((x) => x.d).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 3);
+    const devs = (pr?.steps || []).map((s) => ({ s, d: protoDelta(s, r) })).filter((x) => x.d).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 3);
     body = `${cover ? `<div class="lv-photos"><button class="ph lv-cover" data-action="viewPhoto" data-id="${cover}"><img data-photo="${cover}" alt=""></button>
         ${(l.photos || []).length > 1 ? `<div class="thumbs">${l.photos.slice(1).map((ph) => `<button class="ph thumb" data-action="viewPhoto" data-id="${ph}"><img data-photo="${ph}" alt=""></button>`).join('')}</div>` : ''}</div>` : ''}
       ${subs.length ? `<div class="lv-subs">${subs.map(([k, lbl]) => `<span>${lbl} ${stars(l.sub[k])}</span>`).join('')}</div>` : ''}
       ${tiles.length ? `<div class="lv-tiles">${tiles.join('')}</div>` : ''}
-      ${devs.length || pr?.changes?.length ? `<section class="card lv-dev"><b>Größte Abweichungen</b>
+      ${devs.length || pr?.changes?.length ? `<section class="card lv-dev"><b>Größte Abweichungen</b> <small class="muted">zum Rezept</small>
         ${devs.map(({ s, d }) => `<div class="lv-dr"><span>${esc(s.name)}</span>${deltaPill(d)}</div>`).join('')}
         ${pr?.changes?.length ? `<div class="lv-dr"><span>🎨 ${pr.changes.length} Zutat${pr.changes.length > 1 ? 'en' : ''} angepasst</span><a class="small" data-replace href="${base}?tab=ing">ansehen</a></div>` : ''}</section>` : ''}
       ${l.notes ? `<p class="pre lv-note">📝 ${esc(l.notes)}</p>` : ''}
@@ -2608,6 +2653,7 @@ function vLog(rid, lid, q) {
     S.logDraft._key = key;
     S.logDraft._new = !ex;
     S.protoEdit = false;
+    S.logDayOpen = false;
     S.logFrom = S.prevHash;
   }
   const l = S.logDraft;
@@ -2623,13 +2669,14 @@ function vLog(rid, lid, q) {
       <details class="fold sub-ratings" ${Object.values(l.sub || {}).some(Boolean) ? 'open' : ''}><summary>Teilnoten <small class="muted">${subs.map(([, lbl]) => lbl).join(', ')}</small></summary>
         ${subs.map(([k, lbl]) => `<div class="row between"><span>${lbl}</span>${starInput('sub.' + k, l.sub?.[k] || 0)}</div>`).join('')}</details>
     </section>
-    ${fld('Notizen', `<textarea class="in" rows="3" data-bind="l.notes" placeholder="Wie war der Teig? Wie das Ergebnis?">${esc(l.notes)}</textarea>`)}
-    ${fld('Nächstes Mal ändern', `<textarea class="in" rows="2" data-bind="l.nextTime" placeholder="z. B. 2 % mehr Wasser, Stockgare kürzer">${esc(l.nextTime)}</textarea>`)}
     <div class="fld"><span class="fld-l">Fotos</span>
       <div class="thumbs big">${(l.photos || []).map((p) => `<div class="ph thumb"><img data-photo="${p}" alt=""><button class="t-x" data-action="delLogPhoto" data-id="${p}" aria-label="Foto entfernen">${icon('x')}</button></div>`).join('')}
         <label class="thumb add">${icon('camera')}<span>Foto</span><input type="file" accept="image/*" multiple hidden data-change="addPhotos" data-target="l"></label>
       </div>
     </div>
+    ${fld('Notizen', `<textarea class="in" rows="3" data-bind="l.notes" placeholder="Wie war der Teig? Wie das Ergebnis?">${esc(l.notes)}</textarea>`)}
+    ${fld('Nächstes Mal ändern', `<textarea class="in" rows="2" data-bind="l.nextTime" placeholder="z. B. 2 % mehr Wasser, Stockgare kürzer">${esc(l.nextTime)}</textarea>`)}
+    <details class="card from-day" data-action-toggle="day" ${S.logDayOpen || S.protoEdit ? 'open' : ''}><summary><span class="grow">📋 ${l.sessionId ? 'Vom Backtag übernommen' : 'Parameter &amp; Temperaturen'}<small class="muted">${[l.protocol?.steps?.length && 'Ablauf', l.protocol?.blocks?.length && 'Zutaten', 'Parameter', 'Temperaturen'].filter(Boolean).join(' · ')} – nur ändern, was anders war</small></span></summary>
     ${protoSection(l)}
     <details class="card"><summary>Parameter <small class="muted">${paramChips(l.params, true)}</small></summary>
     <p class="muted small" style="margin-top:0">Aus ${l.sessionId ? 'dem Backvorgang' : 'dem Rezept'} übernommen – ändere, was du anders gemacht hast.</p>
@@ -2660,6 +2707,7 @@ function vLog(rid, lid, q) {
       ${fldU('Backtemperatur', lb('bakeTemp', l.bakeTemp, 'inputmode="decimal"'), '°C')}
       ${fld('Backzeit', lb('bakeTime', l.bakeTime, 'placeholder="z. B. 90 s / 45 min"'))}
     </div>
+    </details>
     </details>
     <div class="row gap">
       ${!l._new ? `<button class="btn ghost danger" data-action="logDelete">${icon('trash')} Löschen</button>` : ''}
@@ -3902,14 +3950,17 @@ const A = {
     });
   },
   adjPickFlour: (el) => { const n = el.closest('.adj')?.querySelector('.adj-n'); if (n) { n.value = el.dataset.v; n.classList.add('mine'); n.style.setProperty('--fc', fColor(myF(el.dataset.v))); } },
+  // Reiter im Backvorgang: antippen öffnet, den offenen nochmal antippen klappt ihn zu
+  bakeTab: (el) => { S.bakeTab = { key: el.dataset.key, tab: el.dataset.on ? '' : el.dataset.v }; render(); },
   adjAddOpen: (el) => {
     const key = `${el.dataset.id}:${el.dataset.st}`;
     S.adjAdd = S.adjAdd?.key === key && S.adjAdd.mode === el.dataset.m ? null : { key, mode: el.dataset.m };
     S.adjOpen = key;
     render();
-    setTimeout(() => $(`details.adj[data-adj="${CSS.escape(key)}"] .adj-n`)?.focus(), 30);
+    setTimeout(() => $(`.adj[data-adj="${CSS.escape(key)}"] .adj-n`)?.focus(), 30);
   },
-  // Mehlsorte dazumischen – oder eine Sorte tauschen („statt …“: alte Sorte auf 0, neue mit gleicher Menge)
+  // Mehlsorte dazumischen – oder einen Teil einer Sorte ersetzen („statt …“: die eingegebene Menge wird vom
+  // alten Mehl abgezogen, die Mehlmenge bleibt gleich; ohne Menge wird die ganze Sorte getauscht)
   adjAddFlour: (el) => {
     const s = sessById(el.dataset.id), st = el.dataset.st, box = el.closest('.adj');
     if (!s || !box) return;
@@ -3919,10 +3970,12 @@ const A = {
     if (!(g > 0) && old) g = Math.round(old.g * 10) / 10;
     if (!name || !(g > 0)) { toast('Bitte Mehlsorte und Menge eingeben'); return; }
     s.adjust ||= {}; s.adjust[st] ||= {};
-    if (old) s.adjust[st][sw] = 0;
+    const rest = old ? Math.max(0, Math.round((old.g - g) * 10) / 10) : 0;
+    if (old) s.adjust[st][sw] = rest;
     s.adjust[st]._add = [...(s.adjust[st]._add || []), { name, g }];
     S.adjAdd = null;
-    adjSet(s, st, '_t', Date.now()).then(() => toast(old ? `${name} statt ${old.name}` : `${fmtG(g)} ${name} dazu · Hydration jetzt ${fmtPct(sessCalc(s).totals.hydration)}`));
+    adjSet(s, st, '_t', Date.now()).then(() => toast(!old ? `${fmtG(g)} ${name} dazu · Hydration jetzt ${fmtPct(sessCalc(s).totals.hydration)}`
+      : rest > 0 ? `${fmtG(g)} ${name} statt ${old.name} · davon bleiben ${fmtG(rest)}` : `${name} statt ${old.name}`));
   },
   // Zutat im Hauptteig spontan dazu (nur dieser Backtag; „Ins Rezept“ übernimmt sie auf Wunsch)
   adjAddX: (el) => {
@@ -3972,6 +4025,7 @@ const A = {
     sheet(fmtDate(l.date), [
       ...(l.protocol?.pct || !isCake(r) ? [{ label: 'Ins Rezept übernehmen', icon: 'check', run: () => A.applyLog({ dataset: { id: l.id } }) }] : []),
       ...(l.protocol?.pct ? [{ label: 'Als Variante speichern', icon: 'copy', run: () => A.logVariant({ dataset: { id: l.id } }) }] : []),
+      ...(logTimes(l, r).length ? [{ label: 'Zeiten ins Rezept übernehmen', icon: 'timer', run: () => A.applyLogTimes({ dataset: { id: l.id } }) }] : []),
       { label: 'Bearbeiten', icon: 'edit', run: () => { location.hash = `#/log/${r.id}/${l.id}/edit`; } },
     ]);
   },
@@ -4147,6 +4201,18 @@ const A = {
     render();
   },
 
+  // Tatsächliche Dauern eines Backtags ins Rezept (nur Schritte nacheinander, die im Rezept stehen und abweichen)
+  applyLogTimes: async (el) => {
+    const l = S.logs.find((x) => x.id === el.dataset.id), r = byId(l?.recipeId);
+    const list = logTimes(l, r);
+    if (!list.length) { toast('Keine Abweichungen zum Rezept.'); return; }
+    if (!confirm(`Zeiten vom ${fmtDate(l.date)} ins Rezept übernehmen?\n\n${list.map((x) => `${x.st.name}: ${fmtDur(num(x.st.durationMin))} → ${fmtDur(x.to)}`).join('\n')}`)) return;
+    list.forEach((x) => { x.st.durationMin = x.to; });
+    await saveRecipe(r);
+    S.scale = null; S.plan = null;
+    toast('✓ Zeiten im Rezept aktualisiert');
+    render();
+  },
   // Änderungen eines Backtags als eigenes Rezept speichern – das Original bleibt unverändert
   logVariant: async (el) => {
     const l = S.logs.find((x) => x.id === el.dataset.id), r = byId(l?.recipeId);
@@ -4632,6 +4698,7 @@ document.addEventListener('toggle', (e) => {
   if (e.target.dataset?.actionToggle === 'flours') S.flourOpen = e.target.open;
   if (e.target.dataset?.actionToggle === 'fl' && S.plan) S.plan.flOpen = e.target.open;
   if (e.target.dataset?.actionToggle === 'fun') S.funOpen = e.target.open;
+  if (e.target.dataset?.actionToggle === 'day') S.logDayOpen = e.target.open;
 }, true);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
 

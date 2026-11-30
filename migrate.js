@@ -41,9 +41,12 @@
 //               Aus kind wird nur Eindeutiges übernommen (z. B. Roggen → Getreide Roggen, Tipo 00 → Weizen/Tipo 00);
 //               die Art bleibt sonst leer – die App erkennt Richtwerte weiter aus dem Namen, die Art kann man nachtragen.
 //               Rezepte/Tagebuch unverändert.
+//  11  App 2.7.1 – Backprotokoll-Schritte (log.protocol.steps) optional mit „rec“ (Dauer laut Rezept, null = nicht im
+//               Rezept) und „sid“ (Rezept-Schritt-ID). Ältere Einträge bleiben ohne – die App vergleicht dann über das
+//               Rezept (Schritt-ID bzw. eindeutiger Name). Nichts wird geraten oder umgerechnet.
 import { num, sanitizeRecipe, sanitizeLog, sanitizeCulture, sanitizeFlour, CATEGORIES, isCake } from './calc.js';
 
-export const SCHEMA = 10;
+export const SCHEMA = 11;
 
 const RECIPE_MIGRATIONS = {
   // 1 → 2
@@ -94,6 +97,7 @@ const RECIPE_MIGRATIONS = {
   8: (r) => r,
   // 9 → 10: keine Änderung am Rezept (neu sind nur Getreide/Art bei „Meine Mehle“)
   9: (r) => r,
+  10: (r) => r,
 };
 
 const LOG_MIGRATIONS = {
@@ -111,6 +115,7 @@ const LOG_MIGRATIONS = {
   7: (l) => l,
   8: (l) => l,
   9: (l) => l,
+  10: (l) => l,
 };
 
 function run(rec, migrations) {

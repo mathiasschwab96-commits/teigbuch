@@ -409,6 +409,19 @@ body[data-view="plan"] #view { padding-bottom: 80px; }
 .step-ing .card-h { margin-bottom: 4px; }
 .step-ing .ing { margin: 0; }
 .step-go { margin: 0 0 14px; }
+/* 2.7.1: Reiter im laufenden Schritt; der Weiter-Knopf bleibt beim Scrollen über der Navigationsleiste sichtbar */
+.step-tabs { margin: 0 0 10px; }
+.step-tabs > button { position: relative; padding-left: 4px; padding-right: 4px; font-size: .88rem; }
+.tab-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-left: 5px; vertical-align: 2px; }
+.step-pane { margin: 0 0 10px; }
+.step-box .step-go { position: sticky; bottom: calc(74px + env(safe-area-inset-bottom)); z-index: 5; box-shadow: 0 6px 18px rgba(0, 0, 0, .18); }
+body[data-hands] .step-box .step-go { bottom: 12px; }
+.adj-bare .adj-now { margin-bottom: 6px; }
+.meas.meas-bare { margin: 0; padding: 0; background: none; }
+/* Tagebuch-Eintrag: alles Übernommene in einem eingeklappten Block */
+.from-day > summary .grow { min-width: 0; }
+.from-day > summary small { display: block; margin-top: 2px; font-weight: 450; font-size: .8rem; }
+.from-day details.card { background: var(--surface-2); box-shadow: none; border: 0; margin: 10px 0 0; }
 .hero-timer.done .btn.sm { margin-top: 8px; }
 .progress { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin: 12px 0 4px; }
 .progress i { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width 1s linear; }
