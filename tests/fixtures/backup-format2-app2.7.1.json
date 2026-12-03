@@ -1,0 +1,49 @@
+{
+ "app": "Teigbuch",
+ "format": 2,
+ "schema": 11,
+ "appVersion": "2.7.1",
+ "exportedAt": "2026-12-02T09:00:00.000Z",
+ "recipes": [
+  {
+   "v": 11,
+   "id": "fx11brot",
+   "name": "Landbrot (Sicherung 2.7.1)",
+   "category": "bread",
+   "description": "Testrezept im Format von App 2.7.1",
+   "source": "", "tags": [], "favorite": false, "photos": [], "cover": null,
+   "yield": { "mode": "pieces", "count": 2, "pieceWeight": 850, "flour": 0, "loss": 0 },
+   "flours": [{ "name": "Weizenmehl 700 Fuchsenmühle", "pct": 80 }, { "name": "Dinkelvollkornmehl", "pct": 20 }],
+   "water": { "pct": 74, "temp": "", "icePct": "" },
+   "oil": { "pct": 0 }, "salt": 2, "yeastType": "", "yeastPct": 0,
+   "extras": [],
+   "preferments": [],
+   "steps": [
+    { "id": "s1", "kind": "mix", "name": "Kneten", "stage": "main", "durationMin": 10, "location": "rt", "temp": "", "notes": "", "parallel": false, "align": "" },
+    { "id": "s2", "kind": "proof", "name": "Kalte Stückgare", "stage": "", "durationMin": 960, "location": "fridge", "temp": "", "notes": "", "parallel": false, "align": "" },
+    { "id": "s3", "kind": "bake", "name": "Backen", "stage": "", "durationMin": 45, "location": "oven", "temp": "", "notes": "", "parallel": false, "align": "" }
+   ],
+   "ddt": 26, "notes": "", "lamination": { "pct": 0, "name": "" }, "pan": { "shape": "", "d": 0, "l": 0, "w": 0, "n": 0 }, "parts": [],
+   "createdAt": 1795600000000, "updatedAt": 1795600000000
+  }
+ ],
+ "logs": [
+  {
+   "v": 11, "id": "fx11log", "recipeId": "fx11brot", "date": "2026-12-01", "rating": 5, "sub": { "crumb": 4 },
+   "params": { "hydration": 74, "salt": 2, "count": 2, "pieceWeight": 850, "totalHours": 18, "flour": "Weizenmehl 700 Fuchsenmühle 80 %, Dinkelvollkornmehl 20 %" },
+   "roomTemp": "21", "doughTemp": "24", "fridgeTemp": "5", "waterTemp": "", "iceG": "", "oven": "Gusstopf", "bakeTemp": "250", "bakeTime": "45 min",
+   "notes": "Schöne Krume", "nextTime": "", "photos": ["p_fx11a"], "sessionId": null, "createdAt": 1795900000000, "updatedAt": 1795900000000,
+   "protocol": {
+    "startAt": 1795800000000, "endAt": 1795865000000, "hydration": 74, "baseHydration": 74, "dough": 1700,
+    "steps": [
+     { "name": "Kneten", "kind": "mix", "loc": "rt", "plan": 10, "rec": 10, "sid": "s1", "act": 12, "start": 1795800000000, "end": null, "par": "", "temp": "", "stage": "Hauptteig", "note": "", "feel": "ok", "photos": [], "meas": {}, "shift": null, "comp": null },
+     { "name": "Kalte Stückgare", "kind": "proof", "loc": "fridge", "plan": 960, "rec": 960, "sid": "s2", "act": 990, "start": 1795801000000, "end": null, "par": "", "temp": "", "stage": "", "note": "", "feel": "", "photos": [], "meas": { "fridge": 5 }, "shift": 30, "comp": null },
+     { "name": "Backen", "kind": "bake", "loc": "oven", "plan": 45, "rec": 45, "sid": "s3", "act": 45, "start": 1795862000000, "end": null, "par": "", "temp": "", "stage": "", "note": "", "feel": "", "photos": [], "meas": {}, "shift": null, "comp": null }
+    ],
+    "blocks": [], "changes": [], "pct": null
+   }
+  }
+ ],
+ "cultures": [],
+ "flours": []
+}

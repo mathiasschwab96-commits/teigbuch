@@ -18,9 +18,10 @@ import * as sync from './sync.js';
 import * as MG from './migrate.js';
 import * as X from './extras.js';
 import * as KI from './ki-import.js';
+import * as CR from './crumb.js';
 
 const { calc, fmtG, fmtPct, fmtNum, fmtDur, fmtRel, fmtTime, fmtCountdown, planInfo, uid, num, PF_TYPES, STEP_KINDS, LOCATIONS, TEMPLATES } = C;
-const VERSION = '2.7.1';
+const VERSION = '2.8.0';
 const EXPORT_META = { schema: MG.SCHEMA, appVersion: VERSION };
 // Einheitlicher Weg für ALLE Daten von außen (Datei, QR, Sync): erst migrieren, dann bereinigen
 const { importRecipe, importLog } = MG;
@@ -60,7 +61,7 @@ const calcFor = (r, ov) => (isCake(r) ? C.calcCake(r, ov) : calc(r, ov));
 
 // ---------- Funktionen an/aus ----------
 const feat = (k) => S.settings.features?.[k] !== false;
-const FEATURES = ['tempComp', 'handsFree', 'confirmEarly', 'adjust', 'nightOpt', 'yeastFit', 'pastry', 'cultures', 'myFlours', 'convert', 'flourAmp', 'qr'];
+const FEATURES = ['tempComp', 'handsFree', 'confirmEarly', 'adjust', 'nightOpt', 'yeastFit', 'poke', 'crumb', 'pastry', 'cultures', 'myFlours', 'convert', 'flourAmp', 'qr'];
 // Schritte eines Backvorgangs inkl. Temperatur-Ausgleich
 // (±-Verschiebungen per Knopf werden NACH dem Ausgleich addiert, damit +15 min auch +15 min bleiben)
 const effSteps = (s) => (feat('tempComp') ? C.compensateSteps(s.steps, { room: s.room, refRoom: S.settings.refRoom }) : s.steps)
@@ -803,6 +804,7 @@ function recipeLog(r, logs) {
   ${best && logs.length > 1 ? `<details class="card"><summary>🏆 Bestes Ergebnis <small class="muted">${fmtDate(best.date)}${num(best.params?.hydration) > 0 ? ` · ${fmtPct(best.params.hydration)}` : ''}</small></summary>
     <div class="pchips">${paramChips(best.params)}</div>
     ${withHyd.length >= 2 ? hydChart(withHyd) : ''}</details>` : ''}
+  ${feat('crumb') ? crumbTrend(r.id) : ''}
   ${logs.length ? logs.map((l) => logCard(l, r)).join('') : `<div class="empty small"><div class="empty-ic">📓</div><p>Noch keine Einträge. Halte nach dem Backen fest, was du verändert hast und wie es geworden ist.</p></div>`}`;
 }
 
@@ -828,7 +830,7 @@ function logCard(l, r) {
   return `<a class="card log-card" href="#/log/${r.id}/${l.id}">
     ${ph ? `<span class="ph log-thumb"><img data-photo="${ph}" alt=""></span>` : ''}
     <span class="grow"><span class="row between"><b>${fmtDate(l.date)}</b>${l.rating ? stars(l.rating) : '<small class="muted">–</small>'}</span>
-      <small class="muted">${[hyd && `💧 ${fmtPct(hyd)}`, l.params?.pan && `⭕ ${esc(l.params.pan)}`, l.protocol && protoSum(l.protocol, byId(l.recipeId))].filter(Boolean).join(' · ')}</small>
+      <small class="muted">${[hyd && `💧 ${fmtPct(hyd)}`, l.params?.pan && `⭕ ${esc(l.params.pan)}`, l.crumb && feat('crumb') && `🔬 ${l.crumb.open}`, l.protocol && protoSum(l.protocol, byId(l.recipeId))].filter(Boolean).join(' · ')}</small>
       ${note ? `<span class="log-note">${esc(note)}</span>` : ''}</span></a>`;
 }
 
@@ -2331,17 +2333,79 @@ function measBox(s, cur, bare = false) {
     <small class="muted">Alles landet automatisch im Tagebuch.${feat('tempComp') ? ' Die Raumtemperatur passt die Garzeiten an.' : ''}</small>
   ${bare ? '</div>' : '</details>'}`;
 }
+// ---------- 👆 Fingertest (ab 2.8) ----------
+// Bei der Stückgare: drei Skizzen zum Antippen, Deutung passend zum Teig (X.pokeContext), danach der passende Knopf.
+// Ergebnisse stehen am Schritt (st.poke = [{ r, at }]) und landen im Backprotokoll → Tagebuch.
+const pokeOn = (s, cur) => feat('poke') && s.calc?.kind !== 'cake' && cur?.kind === 'proof';
+const POKE_SVG = {
+  under: '<path class="dg" d="M4 38 Q4 8 40 8 Q76 8 76 38 Z"/><path class="dn" d="M35 8.6 Q40 12 45 8.6"/>',
+  ready: '<path class="dg" d="M4 38 Q4 8 33 8 Q40 19 47 8 Q76 8 76 38 Z"/>',
+  over: '<path class="dg" d="M4 38 Q4 13 30 12 Q32 29 40 29 Q48 29 50 12 Q76 13 76 38 Z"/>',
+  ryeunder: '<path class="dg" d="M4 38 Q4 8 40 8 Q76 8 76 38 Z"/>',
+  ryeready: '<path class="dg" d="M4 38 Q4 8 40 8 Q76 8 76 38 Z"/><path class="dn" d="M24 14 l5 3 M38 9 l2 5 M50 11 l4 4 M60 18 l3 3"/>',
+  ryeover: '<path class="dg" d="M4 38 Q4 15 40 14 Q76 15 76 38 Z"/><path class="dn" d="M20 22 l7 6 M34 15 l3 9 l-2 4 M48 16 l4 8 M60 22 l5 5"/>',
+};
+const pokeSvg = (k) => `<svg class="poke-svg" viewBox="0 0 80 40" aria-hidden="true">${POKE_SVG[k]}</svg>`;
+// Wie weich/fest ist der Teig dieses Backtags? (Mehl, Hydration, Kälte, Anreicherung)
+function pokeCtx(s, cur) {
+  const c = sessCalc(s), F = c.F || 1;
+  const rich = s.category === 'fine' ? 20 : ((num(c.totals.extras) + num(c.totals.oil)) / F) * 100;
+  const prev = s.steps.slice(0, cur.i).reverse().find((x) => !x.parallel);
+  return X.pokeContext({ flours: c.totals.flours, hydration: c.totals.hydration, cold: cur.location === 'fridge' || prev?.location === 'fridge', rich });
+}
+// Aus dem Tagebuch: Nach wie langer Stückgare war dieser Schritt früher „bereit“?
+function pokeHistory(s, step) {
+  const mins = S.logs.filter((l) => l.recipeId === s.recipeId).flatMap((l) => (l.protocol?.steps || [])
+    .filter((p) => (p.sid ? p.sid === step.id : p.name === step.name))
+    .flatMap((p) => (p.poke || []).filter((x) => x.r === 'ready').map((x) => num(x.m))));
+  if (!mins.length) return null;
+  const m = [...mins].sort((a, b) => a - b)[Math.floor((mins.length - 1) / 2)];
+  return { m, n: mins.length };
+}
+function pokePane(s, cur, frac) {
+  const step = s.steps[cur.i], key = `${s.id}:${cur.i}`, ctx = pokeCtx(s, cur), rye = ctx.mode === 'rye';
+  const tl = planInfo(effSteps(s), s.startAt, Date.now()).tl, next = nextMain(tl, cur.i);
+  const at = `data-id="${s.id}" data-i="${cur.i}"`;
+  const elapsed = Math.max(0, (Date.now() - cur.start) / 60000), planned = (cur.end - cur.start) / 60000;
+  const hist = pokeHistory(s, step);
+  const last = step.poke?.length ? step.poke[step.poke.length - 1] : null;
+  const head = `<div class="poke-head"><b>${esc(ctx.name[0].toUpperCase() + ctx.name.slice(1))}</b>
+    <small class="muted">${rye ? `${fmtPct(sessCalc(s).totals.hydration)} Wasser` : `${fmtPct(sessCalc(s).totals.hydration)} Wasser · das Mehl verträgt ca. ${fmtPct(ctx.cap)}`} · ${fmtDur(elapsed)} von ${fmtDur(planned)}${hist ? ` · bisher bereit nach ${fmtDur(hist.m)}${hist.n > 1 ? ` (${hist.n}×)` : ''}` : ''}</small></div>`;
+  // Ergebnis zeigen (mit passendem Knopf) – „Nochmal testen“ öffnet wieder die Auswahl
+  if (last && S.pokeAgain !== key) {
+    const r = last.r, nx = next ? esc(next.name) : 'Fertig';
+    const early = r === 'ready' && frac < 0.75 ? `<div class="poke-note">⏩ ${fmtDur(planned - elapsed)} früher reif als geplant – steht später im Tagebuch.</div>` : '';
+    const act = r === 'under'
+      ? `<p class="poke-txt">Noch etwas warten und dann nochmal testen – der Timer verlängert sich entsprechend.</p>
+        <div class="row gap wrap"><button class="btn sm" data-action="pokeMore" ${at} data-min="15">In 15 min</button><button class="btn sm" data-action="pokeMore" ${at} data-min="30">In 30 min</button><button class="btn sm" data-action="pokeMore" ${at} data-min="60">In 1 h</button></div>`
+      : r === 'ready'
+        ? `<p class="poke-txt">Perfekt – jetzt ist der richtige Moment.${ctx.notes.length && /Kühlschrank/.test(ctx.notes[0]) ? ' Direkt aus dem Kühlschrank einschneiden und backen.' : ''}</p>${early}
+          <button class="btn primary block" data-action="pokeGo" ${at}>${icon('check')} Weiter: ${nx}</button>`
+        : `<ul class="poke-tips"><li>Sofort backen, nicht mehr nachformen.</li><li>Flach einschneiden – tiefe Schnitte lassen ihn zusammenfallen.</li><li>Kräftig heiß anbacken${rye ? '' : ', ggf. mit mehr Dampf'}.</li></ul>
+          <button class="btn primary block" data-action="pokeGo" ${at}>${icon('check')} Sofort weiter: ${nx}</button>`;
+    return `${head}<div class="poke-res poke-${r}">${pokeSvg((rye ? 'rye' : '') + r)}<div><b>${{ under: 'Braucht noch', ready: 'Bereit', over: 'Übergärig' }[r]}</b><small class="muted">${esc(ctx[r])} · ${fmtTime(last.at)}</small></div></div>
+      ${act}
+      <button class="more-link" data-action="pokeAgain" data-key="${key}">↻ Nochmal testen</button>`;
+  }
+  return `${head}
+    <p class="poke-how">${rye ? 'Schau dir die Oberfläche an:' : `${ctx.level === 'soft' || ctx.level === 'wet' ? 'Nassen' : 'Bemehlten'} Finger ca. 1 cm schräg eindrücken. Was passiert?`}</p>
+    <div class="poke-opts">${['under', 'ready', 'over'].map((r) => `<button class="poke-opt poke-${r}" data-action="pokeSet" ${at} data-v="${r}">${pokeSvg((rye ? 'rye' : '') + r)}<span>${esc(ctx[r])}</span></button>`).join('')}</div>
+    <details class="poke-more"><summary>💡 Worauf achten bei ${esc(ctx.name)}?</summary><p>${esc(ctx.tip)}</p>${ctx.notes.map((n) => `<p>${esc(n)}</p>`).join('')}</details>`;
+}
 // Laufender Schritt: Reiter 🧾 Zutaten · 🎨 Anpassen · 📝 Notieren – immer nur einer offen, vorausgewählt Zutaten
 // (gibt es im Schritt keine Zutaten, ist zunächst nichts offen). Darunter der Weiter-Knopf, der beim Scrollen sichtbar bleibt.
 function stepTabs(s, cur) {
   const stg = stepIngredients(s, cur), key = `${s.id}:${cur.i}`, step = s.steps[cur.i];
   const adj = stg ? adjBox(s, stg, true) : '';
-  const def = stg ? 'ing' : '';
+  // 👆 Fingertest bei der Stückgare: ab ca. 2/3 der Garzeit von selbst offen
+  const poke = pokeOn(s, cur), frac = (Date.now() - cur.start) / Math.max(1, cur.end - cur.start);
+  const def = stg ? 'ing' : poke && (frac >= 0.66 || step.poke?.length) ? 'poke' : '';
   const sel = S.bakeTab?.key === key ? S.bakeTab.tab : def;
   const dot = '<i class="tab-dot" aria-label="(eingetragen)"></i>';
-  const tabs = [stg && ['ing', '🧾 Zutaten', ''], adj && ['adj', '🎨 Anpassen', s.adjust?.[stg.stage] ? dot : ''], ['meas', '📝 Notieren', noteSum(step) ? dot : '']].filter(Boolean);
+  const tabs = [stg && ['ing', '🧾 Zutaten', ''], adj && ['adj', '🎨 Anpassen', s.adjust?.[stg.stage] ? dot : ''], poke && ['poke', '👆 Fingertest', step.poke?.length ? dot : ''], ['meas', '📝 Notieren', noteSum(step) ? dot : '']].filter(Boolean);
   const panel = sel === 'ing' && stg ? `<section class="card step-ing" data-tk="${key}"><div class="card-h"><b>${esc(stg.title)}</b><small class="muted">${stg.hint ? `${esc(stg.hint)} · ` : ''}antippen zum Abhaken</small></div>${ingTable('', '', stg.rows)}</section>`
     : sel === 'adj' && adj ? `<section class="card step-pane">${adj}</section>`
+    : sel === 'poke' && poke ? `<section class="card step-pane">${pokePane(s, cur, frac)}</section>`
     : sel === 'meas' ? `<section class="card step-pane">${measBox(s, cur, true)}</section>` : '';
   return `<div class="seg step-tabs" role="tablist">${tabs.map(([k, l, d]) => `<button role="tab" aria-selected="${sel === k}" class="${sel === k ? 'on' : ''}" data-action="bakeTab" data-key="${key}" data-v="${k}" data-on="${sel === k ? 1 : ''}">${l}${d}</button>`).join('')}</div>${panel}`;
 }
@@ -2410,6 +2474,7 @@ function buildProtocol(s) {
       const b = s.steps[x.i];
       return { name: x.name, kind: x.kind, loc: x.location, plan: num(b.durationMin), rec: sessRecDur(b), sid: b.id || '', act: x.doneAt ? Math.max(0, Math.round((x.doneAt - x.start) / 60000)) : null,
         start: x.start, end: x.doneAt || null, par: x.parallel ? (x.align === 'end' ? 'end' : 'start') : '', temp: x.temp || '', stage: stName(stageOfStep(s, x)),
+        poke: (b.poke || []).filter((p) => X.POKE[p.r]).map((p) => ({ r: p.r, m: Math.max(0, Math.round((p.at - x.start) / 60000)) })),
         note: b.note || '', feel: b.feel || '', photos: b.photos || [], meas: b.meas || {}, shift: num(b.shiftMin) || null, comp: x._comp ? Math.round(num(x.durationMin) - num(b.shiftMin)) : null };
     }),
     blocks, changes, pct: changes.length ? protoPct(c) : null,
@@ -2455,9 +2520,11 @@ function protoSum(pr, r) {
     pr.changes?.length && `🎨 ${pr.changes.length} angepasst`, feels.length && `🤲 ${feels.join(', ')}`,
     st.some((p) => p.note) && '✏️', st.some((p) => p.photos?.length) && '📷'].filter(Boolean).join(' · ');
 }
+// Fingertest-Verlauf eines Schritts, z. B. „👆 braucht noch (14 h) → bereit (14 h 30 min)“
+const pokeLabel = (p) => (p.poke?.length ? `👆 ${p.poke.map((x) => `${X.POKE[x.r]} (${fmtDur(x.m)})`).join(' → ')}` : '');
 function protoRow(p, i, edit, r) {
   const d = protoDelta(p, r), ref = protoRec(p, r);
-  const extra = [p.feel && `🤲 ${C.FEELS[p.feel]}`, measLabel(p.meas), p.comp && `🌡️ Temperatur-Ausgleich: ${fmtDur(p.comp)}`, p.shift && `${p.shift > 0 ? '+' : '−'}${fmtDur(Math.abs(p.shift))} per Knopf`].filter(Boolean);
+  const extra = [pokeLabel(p), p.feel && `🤲 ${C.FEELS[p.feel]}`, measLabel(p.meas), p.comp && `🌡️ Temperatur-Ausgleich: ${fmtDur(p.comp)}`, p.shift && `${p.shift > 0 ? '+' : '−'}${fmtDur(Math.abs(p.shift))} per Knopf`].filter(Boolean);
   const hh = Math.floor(num(p.act) / 60), mm = Math.round(num(p.act) % 60);
   return `<li class="tl-i loc-${p.loc} ${p.par ? 'par' : ''}"><div class="tl-dot">${kindOf(p.kind).icon}</div><div class="tl-c">
     <div class="tl-h"><b>${esc(p.name)}</b><span class="tl-when">${p.start ? fmtTime(p.start) : ''}</span></div>
@@ -2523,6 +2590,10 @@ function vCmp(rid, q) {
     else add(`⏱ ${esc(name)}`, ta !== null ? fmtDur(ta) : '', tb !== null ? fmtDur(tb) : '');
     if (x?.feel || y?.feel) add(`🤲 ${esc(name)}`, x?.feel ? C.FEELS[x.feel] : '', y?.feel ? C.FEELS[y.feel] : '');
   });
+  if (A.crumb || B.crumb) {
+    add('🔬 Krume offen', A.crumb ? String(A.crumb.open) : '', B.crumb ? String(B.crumb.open) : '');
+    add('🔬 Krume gleichmäßig', A.crumb ? String(A.crumb.even) : '', B.crumb ? String(B.crumb.even) : '');
+  }
   add('🎨 Angepasst', (A.protocol?.changes || []).map((c) => `${esc(c.name)} → ${esc(c.to)}`).join('<br>'), (B.protocol?.changes || []).map((c) => `${esc(c.name)} → ${esc(c.to)}`).join('<br>'));
   add('Nächstes Mal', esc(A.nextTime), esc(B.nextTime));
   const diff = rows.filter((x) => x.a !== x.b), same = rows.filter((x) => x.a === x.b && x.a !== '–');
@@ -2578,8 +2649,8 @@ function vLogView(rid, lid, q) {
       const actT = pr.endAt && pr.startAt ? (pr.endAt - pr.startAt) / 60000 : null;
       body = `<div class="lv-sum">⏱ Gesamt <b>${actT !== null ? fmtDur(actT) : '–'}</b>${recT ? ` <span class="muted">Rezept ${fmtDur(recT)}</span>` : ''}<br><small class="muted">${protoSum(pr, r)}</small></div>
         <div class="pt">${pr.steps.map((s) => {
-          const d = protoDelta(s, r), ref = protoRec(s, r), extra = [s.feel && `🤲 ${C.FEELS[s.feel]}`, measLabel(s.meas), s.comp && `🌡️ Ausgleich ${fmtDur(s.comp)}`, s.shift && `${s.shift > 0 ? '+' : '−'}${fmtDur(Math.abs(s.shift))} per Knopf`].filter(Boolean);
-          const icons = [s.note && '📝', s.photos?.length && '📷', s.feel && '🤲'].filter(Boolean).join(' ');
+          const d = protoDelta(s, r), ref = protoRec(s, r), extra = [pokeLabel(s), s.feel && `🤲 ${C.FEELS[s.feel]}`, measLabel(s.meas), s.comp && `🌡️ Ausgleich ${fmtDur(s.comp)}`, s.shift && `${s.shift > 0 ? '+' : '−'}${fmtDur(Math.abs(s.shift))} per Knopf`].filter(Boolean);
+          const icons = [s.note && '📝', s.photos?.length && '📷', s.feel && '🤲', s.poke?.length && '👆'].filter(Boolean).join(' ');
           const more = extra.length || s.note || s.photos?.length;
           const row = `<span class="pt-t">${s.start ? fmtTime(s.start) : ''}</span><span class="pt-n">${s.par ? '┗ ' : ''}${kindOf(s.kind).icon} ${esc(s.name)}${d ? `<small>Rezept ${fmtDur(ref)}</small>` : ref === null ? '<small>nicht im Rezept</small>' : ''}</span><span class="pt-d">${s.act !== null ? fmtDur(s.act) : '–'}${icons ? `<small>${icons}</small>` : ''}</span>${deltaPill(d)}`;
           return more ? `<details class="pt-r ${s.par ? 'par' : ''}"><summary>${row}</summary><div class="pt-x">${extra.length ? `<div class="muted small">${extra.map(esc).join(' · ')}</div>` : ''}${s.note ? `<div class="tl-n">✏️ ${esc(s.note)}</div>` : ''}${s.photos?.length ? `<div class="thumbs">${s.photos.map((ph) => `<button class="ph thumb" data-action="viewPhoto" data-id="${ph}"><img data-photo="${ph}" alt=""></button>`).join('')}</div>` : ''}</div></details>`
@@ -2608,6 +2679,7 @@ function vLogView(rid, lid, q) {
       ${devs.length || pr?.changes?.length ? `<section class="card lv-dev"><b>Größte Abweichungen</b> <small class="muted">zum Rezept</small>
         ${devs.map(({ s, d }) => `<div class="lv-dr"><span>${esc(s.name)}</span>${deltaPill(d)}</div>`).join('')}
         ${pr?.changes?.length ? `<div class="lv-dr"><span>🎨 ${pr.changes.length} Zutat${pr.changes.length > 1 ? 'en' : ''} angepasst</span><a class="small" data-replace href="${base}?tab=ing">ansehen</a></div>` : ''}</section>` : ''}
+      ${l.crumb && feat('crumb') ? `<section class="card crumb-card"><div class="card-h"><b>🔬 Krume</b></div>${crumbResHtml(l.crumb)}</section>${crumbTrend(rid, l.id)}` : ''}
       ${l.notes ? `<p class="pre lv-note">📝 ${esc(l.notes)}</p>` : ''}
       ${l.nextTime ? `<p class="next">➡️ <b>Nächstes Mal:</b> ${esc(l.nextTime)}</p>` : ''}
       <div class="act-row">
@@ -2625,6 +2697,133 @@ function vLogView(rid, lid, q) {
     <div class="seg" role="tablist">${tabs.map(([k, lbl]) => `<a role="tab" data-replace class="${tab === k ? 'on' : ''}" href="${base}?tab=${k}">${lbl}</a>`).join('')}</div>
     ${body}
   </div>` };
+}
+
+// ---------- 🔬 Krumen-Analyse (ab 2.8) ----------
+// Foto der Anschnittfläche → quadratischer Ausschnitt (antippen verschiebt, Regler ändert die Größe) → CR.analyzeCrumb
+// direkt auf dem Gerät. Gespeichert werden nur die Messwerte (log.crumb); das Foto liegt bei den Fotos des Eintrags.
+const crumbImgs = new Map();
+function crumbImage(id) {
+  if (!crumbImgs.has(id)) crumbImgs.set(id, db.photoURL(id).then((u) => u && new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = u; })));
+  return crumbImgs.get(id);
+}
+function crumbMeasure(img, E) {
+  const W = img.naturalWidth, H = img.naturalHeight, side = Math.max(16, E.s * Math.min(W, H));
+  const sx = Math.min(W - side, Math.max(0, E.x * W - side / 2)), sy = Math.min(H - side, Math.max(0, E.y * H - side / 2));
+  const N = CR.CRUMB_SIZE, cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, sx, sy, side, side, 0, 0, N, N);
+  return { ...CR.analyzeCrumb(CR.toGray(g.getImageData(0, 0, N, N).data, N, N), N, N), sx, sy, side };
+}
+let crumbFrame = 0;
+const crumbRedraw = () => { cancelAnimationFrame(crumbFrame); crumbFrame = requestAnimationFrame(() => crumbDraw()); };
+async function crumbDraw() {
+  const E = S.crumbEdit, cv = $('#crumb-cv');
+  if (!E || !cv) return;
+  const img = await crumbImage(E.photo);
+  if (!img) { const b = $('#crumb-res'); if (b) b.innerHTML = '<p class="muted">Das Foto ist nicht (mehr) auf diesem Gerät.</p>'; return; }
+  const res = crumbMeasure(img, E);
+  E.res = res;
+  const W = img.naturalWidth, H = img.naturalHeight, k = Math.min((cv.parentElement.clientWidth || 320) / W, 440 / H);
+  cv.width = Math.round(W * k); cv.height = Math.round(H * k);
+  const g = cv.getContext('2d');
+  g.drawImage(img, 0, 0, cv.width, cv.height);
+  const rx = res.sx * k, ry = res.sy * k, rs = res.side * k;
+  g.fillStyle = 'rgba(0,0,0,.55)';
+  g.beginPath(); g.rect(0, 0, cv.width, cv.height); g.rect(rx, ry, rs, rs); g.fill('evenodd');
+  if (E.show !== false) {
+    const N = CR.CRUMB_SIZE, m = document.createElement('canvas');
+    m.width = m.height = N;
+    const mc = m.getContext('2d'), id = mc.createImageData(N, N);
+    for (let i = 0; i < N * N; i++) if (res.mask[i]) { id.data[i * 4] = 255; id.data[i * 4 + 1] = 112; id.data[i * 4 + 2] = 67; id.data[i * 4 + 3] = 140; }
+    mc.putImageData(id, 0, 0);
+    g.drawImage(m, rx, ry, rs, rs);
+  }
+  g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(rx + 1, ry + 1, rs - 2, rs - 2);
+  const box = $('#crumb-res');
+  if (box) box.innerHTML = crumbResHtml(res);
+}
+const crumbOf = (c) => ({ ...c, label: c.label || CR.crumbLabel(c.open, c.even), hints: c.hints || CR.crumbHints(c) });
+const crumbMeter = (lbl, v, l0, l1) => `<div class="cm"><div class="row between"><span>${lbl}</span><b>${v}</b></div><div class="cm-bar"><i style="width:${Math.max(2, v)}%"></i></div><small class="muted row between"><span>${l0}</span><span>${l1}</span></small></div>`;
+function crumbResHtml(c0, hints = true) {
+  const c = crumbOf(c0);
+  return `<div class="crumb-lbl">Krume <b>${esc(c.label)}</b></div>
+    <div class="cm-grid">${crumbMeter('Offenheit', c.open, 'dicht', 'offen')}${crumbMeter('Gleichmäßigkeit', c.even, 'wild', 'gleichmäßig')}</div>
+    <small class="muted">${c.n} Poren · ${Math.round(c.por * 100)} % Hohlraum im Ausschnitt</small>
+    ${hints ? c.hints.map((h) => `<div class="crumb-h ${h.lvl}">${h.lvl === 'ok' ? '✅' : h.lvl === 'warn' ? '⚠️' : '💡'} ${esc(h.t)}</div>`).join('') : ''}`;
+}
+// Krumen-Verlauf eines Rezepts: Einträge mit Messung, älteste zuerst
+const crumbLogs = (rid) => S.logs.filter((l) => l.recipeId === rid && l.crumb).sort((a, b) => (a.date || '').localeCompare(b.date || '') || num(a.createdAt) - num(b.createdAt));
+// Was hat sich zwischen zwei Backtagen geändert? (für „Wirken deine Änderungen?“)
+function crumbChange(a, b) {
+  const pa = a.params || {}, pb = b.params || {}, out = [];
+  if (Math.abs(num(pa.hydration) - num(pb.hydration)) >= 0.5) out.push(`💧 ${fmtPct(pa.hydration)} → ${fmtPct(pb.hydration)}`);
+  if ((pa.flour || '') !== (pb.flour || '') && pb.flour) out.push(`🌾 ${esc(pb.flour)}`);
+  if (Math.abs(num(pa.totalHours) - num(pb.totalHours)) >= 1) out.push(`⏱ ${fmtNum(pa.totalHours)} → ${fmtNum(pb.totalHours)} h`);
+  if ((pa.pf || '') !== (pb.pf || '')) out.push(`🧱 ${esc(pb.pf || 'ohne Vorteig')}`);
+  const ch = b.protocol?.changes?.length;
+  if (ch) out.push(`🎨 ${ch} angepasst`);
+  return out;
+}
+const dlt = (v) => (v > 0 ? `<b class="up">+${v}</b>` : v < 0 ? `<b class="down">−${-v}</b>` : '±0');
+function crumbChart(logs, curId) {
+  const W = 320, H = 140, pad = { l: 30, r: 12, t: 10, b: 22 };
+  const X0 = (i) => pad.l + (logs.length === 1 ? (W - pad.l - pad.r) / 2 : (i / (logs.length - 1)) * (W - pad.l - pad.r));
+  const Y = (v) => H - pad.b - (v / 100) * (H - pad.t - pad.b);
+  const line = (k) => logs.map((l, i) => `${i ? 'L' : 'M'}${X0(i).toFixed(1)} ${Y(l.crumb[k]).toFixed(1)}`).join(' ');
+  return `<svg class="crumb-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Verlauf Offenheit und Gleichmäßigkeit der Krume">
+    ${[0, 50, 100].map((v) => `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(v)}" y2="${Y(v)}" class="grid"/><text x="${pad.l - 6}" y="${Y(v) + 4}" text-anchor="end" class="ax">${v}</text>`).join('')}
+    <path d="${line('even')}" class="cl-even"/><path d="${line('open')}" class="cl-open"/>
+    ${logs.map((l, i) => `<circle cx="${X0(i)}" cy="${Y(l.crumb.open)}" r="${l.id === curId ? 6 : 4}" class="cp-open ${l.id === curId ? 'cur' : ''}"><title>${fmtDate(l.date)}: Offenheit ${l.crumb.open}, Gleichmäßigkeit ${l.crumb.even}${num(l.params?.hydration) ? ` · ${fmtPct(l.params.hydration)}` : ''}</title></circle>
+      <circle cx="${X0(i)}" cy="${Y(l.crumb.even)}" r="3" class="cp-even"/>`).join('')}
+    ${logs.map((l, i) => (i === 0 || i === logs.length - 1 || logs.length <= 5 ? `<text x="${X0(i)}" y="${H - 6}" text-anchor="middle" class="ax">${(l.date || '').slice(8, 10)}.${(l.date || '').slice(5, 7)}.</text>` : '')).join('')}
+  </svg>
+  <div class="crumb-leg"><span class="lg-open">● Offenheit</span><span class="lg-even">● Gleichmäßigkeit</span></div>`;
+}
+// Karte „Krume im Verlauf“ (Rezept-Tagebuch und Eintrag): Kurve + was die letzte Änderung bewirkt hat
+function crumbTrend(rid, curId) {
+  const logs = crumbLogs(rid);
+  if (logs.length < 2) return '';
+  const i = curId ? Math.max(1, logs.findIndex((l) => l.id === curId)) : logs.length - 1;
+  const a = logs[i - 1], b = logs[i] || logs[logs.length - 1];
+  const ch = crumbChange(a, b);
+  const best = [...logs].sort((x, y) => y.crumb.open + y.crumb.even - (x.crumb.open + x.crumb.even))[0];
+  return `<details class="card crumb-trend" ${curId ? '' : 'open'}><summary>🔬 Krume im Verlauf <small class="muted">${logs.length} Messungen · Offenheit ${a.crumb.open} → ${b.crumb.open}</small></summary>
+    ${crumbChart(logs, curId)}
+    <div class="crumb-eff"><b>Wirkt es?</b> ${fmtDate(a.date)} → ${fmtDate(b.date)}: Offenheit ${dlt(b.crumb.open - a.crumb.open)}, Gleichmäßigkeit ${dlt(b.crumb.even - a.crumb.even)}
+      ${ch.length ? `<br><small class="muted">Geändert: ${ch.join(' · ')}</small>` : '<br><small class="muted">Keine Änderung an den Parametern – der Unterschied kommt von Tagesform, Temperatur oder Foto.</small>'}</div>
+    ${best && logs.length >= 3 ? `<small class="muted">🏆 Beste Krume: ${fmtDate(best.date)}${num(best.params?.hydration) ? ` · ${fmtPct(best.params.hydration)}` : ''}${best.params?.flour ? ` · ${esc(best.params.flour)}` : ''}</small>` : ''}
+  </details>`;
+}
+// Bereich im Tagebuch-Eintrag
+function crumbCard(l) {
+  const E = S.crumbEdit;
+  if (E) {
+    return `<section class="card crumb-ed"><div class="card-h"><b>🔬 Krume auswerten</b></div>
+      <p class="muted small" style="margin-top:0">Tippe aufs Foto, um das Quadrat mitten in die Krume zu setzen – ohne Kruste und Hintergrund.</p>
+      <div class="crumb-wrap"><canvas id="crumb-cv" data-action="crumbAt" aria-label="Foto mit Messausschnitt"></canvas></div>
+      <label class="row gap crumb-sl"><small class="muted">Ausschnitt</small><input type="range" class="grow" min="20" max="95" step="1" value="${Math.round(E.s * 100)}" data-input="crumbSize" aria-label="Größe des Ausschnitts"></label>
+      <label class="check"><input type="checkbox" data-action="crumbShow" ${E.show !== false ? 'checked' : ''}> Erkannte Poren zeigen</label>
+      <div id="crumb-res" class="crumb-res"><p class="muted">Wird ausgewertet …</p></div>
+      <div class="row gap"><button class="btn ghost" data-action="crumbCancel">Abbrechen</button><button class="btn primary grow" data-action="crumbOk">${icon('check')} Übernehmen</button></div>
+    </section>`;
+  }
+  const c = l.crumb;
+  if (!c) {
+    const pick = l.photos || [];
+    return `<details class="card crumb-card" data-action-toggle="crumb" ${S.crumbOpen ? 'open' : ''}><summary>🔬 Krume analysieren <small class="muted">Porung per Foto messen</small></summary>
+      <p class="muted small" style="margin-top:0">Brot ganz auskühlen lassen, mittig aufschneiden und den Anschnitt gerade von vorn bei Tageslicht fotografieren – am besten immer gleich, dann sind die Werte vergleichbar.</p>
+      <label class="btn block">${icon('camera')} Anschnitt fotografieren<input type="file" accept="image/*" hidden data-change="crumbPhoto"></label>
+      ${pick.length ? `<div class="crumb-pick"><small class="muted">… oder ein Foto dieses Eintrags nehmen:</small><div class="thumbs">${pick.map((p) => `<button class="ph thumb" data-action="crumbPick" data-id="${p}" aria-label="Dieses Foto auswerten"><img data-photo="${p}" alt=""></button>`).join('')}</div></div>` : ''}
+    </details>`;
+  }
+  return `<section class="card crumb-card"><div class="card-h"><b>🔬 Krume</b><small class="muted">gemessen</small></div>
+    ${crumbResHtml(c)}
+    <div class="row gap wrap" style="margin-top:8px">${c.photo && (l.photos || []).includes(c.photo) ? '<button class="btn sm" data-action="crumbEditOpen">✎ Ausschnitt ändern</button>' : ''}
+      <label class="btn sm ghost">${icon('camera')} Neu messen<input type="file" accept="image/*" hidden data-change="crumbPhoto"></label>
+      <button class="btn sm ghost" data-action="crumbDel">Entfernen</button></div>
+  </section>`;
 }
 
 // ---------- Tagebuch-Eintrag bearbeiten ----------
@@ -2654,6 +2853,8 @@ function vLog(rid, lid, q) {
     S.logDraft._new = !ex;
     S.protoEdit = false;
     S.logDayOpen = false;
+    S.crumbEdit = null;
+    S.crumbOpen = false;
     S.logFrom = S.prevHash;
   }
   const l = S.logDraft;
@@ -2674,6 +2875,7 @@ function vLog(rid, lid, q) {
         <label class="thumb add">${icon('camera')}<span>Foto</span><input type="file" accept="image/*" multiple hidden data-change="addPhotos" data-target="l"></label>
       </div>
     </div>
+    ${feat('crumb') && !isCake(r) ? crumbCard(l) : ''}
     ${fld('Notizen', `<textarea class="in" rows="3" data-bind="l.notes" placeholder="Wie war der Teig? Wie das Ergebnis?">${esc(l.notes)}</textarea>`)}
     ${fld('Nächstes Mal ändern', `<textarea class="in" rows="2" data-bind="l.nextTime" placeholder="z. B. 2 % mehr Wasser, Stockgare kürzer">${esc(l.nextTime)}</textarea>`)}
     <details class="card from-day" data-action-toggle="day" ${S.logDayOpen || S.protoEdit ? 'open' : ''}><summary><span class="grow">📋 ${l.sessionId ? 'Vom Backtag übernommen' : 'Parameter &amp; Temperaturen'}<small class="muted">${[l.protocol?.steps?.length && 'Ablauf', l.protocol?.blocks?.length && 'Zutaten', 'Parameter', 'Temperaturen'].filter(Boolean).join(' · ')} – nur ändern, was anders war</small></span></summary>
@@ -2714,7 +2916,7 @@ function vLog(rid, lid, q) {
       <button class="btn primary grow" data-action="logSave">${icon('check')} Speichern</button>
     </div>
   </div>`;
-  return { html };
+  return { html, after: S.crumbEdit ? crumbDraw : null };
 }
 
 function paramsFrom(r, sess) {
@@ -2991,6 +3193,8 @@ function vSettings() {
       ${toggle('adjust', '🎨 Anpassen beim Backen', 'Zutaten während des Backens ändern – mit Hydration live und Übernahme ins Rezept.')}
       ${toggle('nightOpt', '🪄 Nachtruhe-Optimierer', 'Schlägt angepasste Kühlschrankzeiten vor.')}
       ${toggle('yeastFit', '🧪 Gärzeit & Hefe', 'Im Planer Gärzeiten ändern – die Hefemenge passt sich an.')}
+      ${toggle('poke', '👆 Fingertest', 'Hilfe bei der Stückgare – passend zu Hydration, Mehl, Roggen und Kälte, mit Knopf für den nächsten Schritt.')}
+      ${toggle('crumb', '🔬 Krumen-Analyse', 'Im Tagebuch die Anschnittfläche fotografieren – die App misst Porung und Gleichmäßigkeit und zeigt den Verlauf.')}
       <div class="set-row"><span><b>🌙 Nachtruhe</b><br><small class="muted">Planer warnt in dieser Zeit</small></span>
         <span class="row gap"><select class="in" style="width:auto" data-bind="set.nightFrom" data-num aria-label="Nachtruhe von">${hours.map((h) => `<option value="${h}" ${st.nightFrom === h ? 'selected' : ''}>${p2(h)}:00</option>`).join('')}</select>–<select class="in" style="width:auto" data-bind="set.nightTo" data-num aria-label="Nachtruhe bis">${hours.map((h) => `<option value="${h}" ${st.nightTo === h ? 'selected' : ''}>${p2(h)}:00</option>`).join('')}</select></span></div>
       <div class="set-group">Rezepte</div>
@@ -3950,6 +4154,31 @@ const A = {
     });
   },
   adjPickFlour: (el) => { const n = el.closest('.adj')?.querySelector('.adj-n'); if (n) { n.value = el.dataset.v; n.classList.add('mine'); n.style.setProperty('--fc', fColor(myF(el.dataset.v))); } },
+  // 👆 Fingertest: Ergebnis festhalten, nachtesten, weiter
+  pokeSet: async (el) => {
+    const s = sessById(el.dataset.id), st = s?.steps[+el.dataset.i];
+    if (!st || !X.POKE[el.dataset.v]) return;
+    st.poke = [...(st.poke || []), { r: el.dataset.v, at: Date.now() }].slice(-10);
+    S.pokeAgain = null;
+    S.bakeTab = { key: `${s.id}:${el.dataset.i}`, tab: 'poke' };
+    await saveSession(s);
+    if (S.hands) speak(el.dataset.v === 'ready' ? 'Bereit. Ab in den Ofen.' : el.dataset.v === 'under' ? 'Braucht noch etwas.' : 'Übergärig. Sofort backen.');
+    render();
+  },
+  pokeAgain: (el) => { S.pokeAgain = el.dataset.key; S.bakeTab = { key: el.dataset.key, tab: 'poke' }; render(); },
+  // „In 30 min nochmal testen“: Schritt so verlängern, dass er frühestens dann endet
+  pokeMore: async (el) => {
+    const s = sessById(el.dataset.id), i = +el.dataset.i, st = s?.steps[i];
+    if (!st) return;
+    const cur = planInfo(effSteps(s), s.startAt, Date.now()).tl.find((x) => x.i === i);
+    const want = Date.now() + +el.dataset.min * 60000;
+    const delta = cur ? Math.max(0, Math.round((want - cur.end) / 60000)) : +el.dataset.min;
+    st.shiftMin = num(st.shiftMin) + delta;
+    await saveSession(s);
+    toast(`⏰ In ${fmtDur(+el.dataset.min)} nochmal testen${delta ? ` – Schritt +${fmtDur(delta)}` : ''}`);
+    render();
+  },
+  pokeGo: (el) => { const s = sessById(el.dataset.id); if (s) finishStep(s, +el.dataset.i, !!S.hands); },
   // Reiter im Backvorgang: antippen öffnet, den offenen nochmal antippen klappt ihn zu
   bakeTab: (el) => { S.bakeTab = { key: el.dataset.key, tab: el.dataset.on ? '' : el.dataset.v }; render(); },
   adjAddOpen: (el) => {
@@ -4129,9 +4358,31 @@ const A = {
     else { l.sub ||= {}; const kk = k.split('.')[1]; l.sub[kk] = l.sub[kk] === v ? 0 : v; }
     render();
   },
+  // 🔬 Krumen-Analyse
+  crumbPick: (el) => { S.crumbEdit = { photo: el.dataset.id, x: 0.5, y: 0.5, s: 0.6, show: true }; render(); },
+  crumbEditOpen: () => { const c = S.logDraft?.crumb; if (c?.photo) { S.crumbEdit = { photo: c.photo, x: c.x, y: c.y, s: c.s, show: true }; render(); } },
+  crumbAt: (el, e) => {
+    const E = S.crumbEdit, rc = el.getBoundingClientRect();
+    if (!E || !rc.width) return;
+    E.x = Math.max(0, Math.min(1, (e.clientX - rc.left) / rc.width));
+    E.y = Math.max(0, Math.min(1, (e.clientY - rc.top) / rc.height));
+    crumbRedraw();
+  },
+  crumbShow: (el) => { if (S.crumbEdit) { S.crumbEdit.show = el.checked; crumbRedraw(); } },
+  crumbCancel: () => { S.crumbEdit = null; render(); },
+  crumbOk: () => {
+    const E = S.crumbEdit, l = S.logDraft, x = E?.res;
+    if (!x || !l) { toast('Bitte kurz warten – die Auswertung läuft noch.'); return; }
+    l.crumb = { open: x.open, even: x.even, por: x.por, d: x.d, big: x.big, grad: x.grad, n: x.n, x: E.x, y: E.y, s: E.s, photo: E.photo, at: Date.now() };
+    S.crumbEdit = null;
+    toast(`🔬 Krume: ${x.label} (Offenheit ${x.open}, Gleichmäßigkeit ${x.even})`, 3000);
+    render();
+  },
+  crumbDel: () => { if (S.logDraft) { S.logDraft.crumb = null; render(); } },
   delLogPhoto: (el) => {
     const l = S.logDraft, id = el.dataset.id;
     l.photos = l.photos.filter((p) => p !== id);
+    if (S.crumbEdit?.photo === id) S.crumbEdit = null;
     // Noch nie gespeicherte Fotos sofort löschen, gespeicherte erst beim Speichern
     if (S.logNewPhotos.includes(id)) { S.logNewPhotos = S.logNewPhotos.filter((p) => p !== id); db.deletePhoto(id); }
     else (l._removed ||= []).push(id);
@@ -4141,6 +4392,9 @@ const A = {
     const l = S.logDraft;
     const isNew = l._new;
     for (const p of l._removed || []) await db.deletePhoto(p);
+    // Krumen-Messung bleibt, auch wenn ihr Foto entfernt wurde – nur der Verweis aufs Foto entfällt
+    if (l.crumb?.photo && !(l.photos || []).includes(l.crumb.photo)) l.crumb = { ...l.crumb, photo: null };
+    S.crumbEdit = null;
     // Entfernte Fotos auch aus dem Backprotokoll austragen (sonst tauchen sie per Sync wieder auf)
     if (l.protocol?.steps && (l._removed || []).length) l.protocol.steps.forEach((st) => { st.photos = (st.photos || []).filter((ph) => !l._removed.includes(ph)); });
     delete l._key; delete l._new; delete l._removed;
@@ -4406,6 +4660,7 @@ function onBind(el) {
 }
 
 const INPUTS = {
+  crumbSize: (el) => { if (S.crumbEdit) { S.crumbEdit.s = Math.max(0.2, Math.min(0.95, num(el.value) / 100)); crumbRedraw(); } },
   search: (el) => { S.listQuery = el.value; $('#cards').innerHTML = listCards(); hydratePhotos(); },
   fixNum: (el) => { (S.fixAnswers ||= {})[el.dataset.k] = el.value.trim(); },
   gram: (el) => { solveGram(el.dataset.gram, num(el.value)); liveDraft(); },
@@ -4634,6 +4889,19 @@ const CHANGES = {
     }
     render();
   },
+  // 🔬 Anschnitt-Foto: kommt zu den Fotos des Eintrags und öffnet die Auswertung
+  crumbPhoto: async (el) => {
+    const f = el.files?.[0], l = S.logDraft;
+    if (!f || !l) return;
+    toast('Foto wird gespeichert …');
+    try {
+      const id = await db.addPhoto(f);
+      l.photos = [...(l.photos || []), id];
+      S.logNewPhotos.push(id);
+      S.crumbEdit = { photo: id, x: 0.5, y: 0.5, s: 0.6, show: true };
+    } catch (e) { toast('Foto konnte nicht gespeichert werden: ' + e.message); }
+    render();
+  },
 };
 
 // ---------- Navigation: Zurück wie am Handy ----------
@@ -4699,6 +4967,7 @@ document.addEventListener('toggle', (e) => {
   if (e.target.dataset?.actionToggle === 'fl' && S.plan) S.plan.flOpen = e.target.open;
   if (e.target.dataset?.actionToggle === 'fun') S.funOpen = e.target.open;
   if (e.target.dataset?.actionToggle === 'day') S.logDayOpen = e.target.open;
+  if (e.target.dataset?.actionToggle === 'crumb') S.crumbOpen = e.target.open;
 }, true);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
 

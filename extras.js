@@ -451,6 +451,38 @@ export function flourCheck(r, opt = {}) {
   return { level, items, blend: b, hours: { main: mainH, ...h } };
 }
 
+// ---------- Fingertest (ab 2.8) ----------
+// Wie der Teig auf den Finger reagiert, hängt davon ab, wie weich er ist – und das liegt nicht an der Hydration allein,
+// sondern daran, wie viel Wasser das Mehl verträgt (cap). Dazu Roggen (Test funktioniert nicht), Kälte, Anreicherung, Vollkorn.
+// Ergebnis: Stufe des Teigs, angepasste Beschreibungen der drei Antworten, Tipp und Zusatzhinweise.
+export const POKE = { under: 'braucht noch', ready: 'bereit', over: 'übergärig' };
+const POKE_LEVEL = {
+  firm: { name: 'fester Teig', tip: 'Fester Teig federt lange kräftig zurück – warte nicht, bis er weich wirkt. Kommt die Delle nicht mehr sofort zurück, ist er meist reif (Volumen ca. 1,5×).',
+    under: 'Springt sofort und kräftig zurück', ready: 'Kommt zurück, aber nicht mehr sofort', over: 'Delle bleibt stehen' },
+  mid: { name: 'mittelweicher Teig', tip: 'Bei diesem Teig funktioniert der Test wie im Lehrbuch.',
+    under: 'Springt sofort zurück', ready: 'Federt langsam zurück, kleine Delle bleibt', over: 'Delle bleibt stehen' },
+  soft: { name: 'weicher Teig', tip: 'Weicher Teig federt immer träge – prüfe zusätzlich: Wackelt er beim Rütteln am Korb? Bläschen am Rand?',
+    under: 'Federt noch spürbar zurück', ready: 'Federt träge, Delle füllt sich etwa zur Hälfte', over: 'Delle bleibt, Teig wirkt schlaff' },
+  wet: { name: 'sehr weicher Teig', tip: 'Bei so weichem Teig sagt der Finger wenig – achte vor allem auf Volumen (ca. 2×), Blasen und ein Wackeln wie Pudding.',
+    under: 'Federt noch etwas, Teig wirkt straff', ready: 'Delle füllt sich ganz langsam, Teig wackelt', over: 'Delle bleibt, Teig fällt leicht ein' },
+};
+const POKE_RYE = { name: 'Roggenteig', tip: 'Bei viel Roggen funktioniert der Fingertest nicht (kaum Kleber) – die Oberfläche zeigt die Reife.',
+  under: 'Glatte Oberfläche, keine Risse', ready: 'Feine Risse an der Oberfläche', over: 'Tiefe Risse, Teigling sinkt ein' };
+export function pokeContext({ flours = [], hydration = 0, cold = false, rich = 0 } = {}) {
+  const b = blendOf(flours);
+  if (b.rye >= 50) return { mode: 'rye', level: 'rye', ...POKE_RYE, notes: cold ? ['Kalt aus dem Kühlschrank: Risse zeigen sich erst, wenn der Teig etwas angewärmt ist.'] : [], soft: null, cap: b.cap };
+  const cap = b.cap ?? 70, soft = num(hydration) - cap;
+  // Vollkorn und Anreicherung machen den Teig „gefühlt“ weicher bzw. träger
+  const eff = soft + (b.whole >= 40 ? 2 : 0) + (rich >= 15 ? 3 : 0);
+  const level = eff < -8 ? 'firm' : eff <= 1 ? 'mid' : eff <= 7 ? 'soft' : 'wet';
+  const notes = [];
+  if (cold) notes.push('Kalt aus dem Kühlschrank: Der Teig federt langsamer – „langsam“ heißt hier meist schon reif. Im Zweifel lieber backen als warten.');
+  if (rich >= 15) notes.push('Butter, Zucker oder Ei machen den Teig weicher – das Volumen (ca. 2–2,5×) zählt mehr als der Finger.');
+  if (b.whole >= 40) notes.push('Vollkorn: Die Kleie bremst den Kleber – der Teig federt träger als helles Mehl.');
+  if (b.rye >= 20) notes.push(`${Math.round(b.rye)} % Roggen: federt weniger – zusätzlich auf feine Risse an der Oberfläche achten.`);
+  return { mode: 'wheat', level, ...POKE_LEVEL[level], notes, soft: Math.round(soft * 10) / 10, cap: Math.round(cap * 10) / 10 };
+}
+
 // ---------- Erfolge ----------
 // Werden nur aus vorhandenen Daten berechnet. „Gesehen“ wird je Gerät in den Einstellungen vermerkt.
 const pfTypes = (r) => (r?.preferments || []).map((p) => p.type);
@@ -476,6 +508,7 @@ export const ACHIEVEMENTS = [
     const w = [...new Set(logs.map((l) => l.date).filter(Boolean).map(weekNo))].sort((a, b) => a - b);
     return w.some((x, i) => w[i + 1] === x + 1 && w[i + 2] === x + 2);
   } },
+  { id: 'crumb', icon: '🔬', title: 'Krumen-Forscher', desc: 'Bei 3 Backtagen die Krume vermessen.', test: ({ logs }) => logs.filter((l) => l.crumb && num(l.crumb.open) >= 0 && l.crumb.open !== undefined).length >= 3 },
   { id: 'collector', icon: '📚', title: 'Sammler', desc: '10 eigene Rezepte im Teigbuch.', test: ({ recipes }) => recipes.length >= 10 },
 ];
 

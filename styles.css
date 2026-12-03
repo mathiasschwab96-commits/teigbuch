@@ -701,3 +701,59 @@ details.ana > p.ii-warn { color: #9a5b00; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) details.ana > p.ii-warn { color: #f0b45a; } }
 :root[data-theme="dark"] details.ana > p.ii-warn { color: #f0b45a; }
 details.ana .chips { margin: 4px 0 8px; }
+
+/* ---------- 2.8: 👆 Fingertest ---------- */
+.poke-head { margin-bottom: 6px; }
+.poke-head small { display: block; margin-top: 2px; font-size: .8rem; }
+.poke-how { margin: 6px 0 8px; font-size: .9rem; }
+.poke-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.poke-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; font-size: .8rem; line-height: 1.25; text-align: center; cursor: pointer; }
+.poke-opt:active { transform: scale(.97); }
+.poke-opt.poke-ready { border-color: color-mix(in srgb, var(--ok) 55%, transparent); }
+.poke-svg { width: 100%; max-width: 84px; height: auto; display: block; }
+.poke-svg .dg { fill: #EFC27A; stroke: #A8722A; stroke-width: 1.2; }
+.poke-svg .dn { fill: none; stroke: #7A4D14; stroke-width: 1.4; stroke-linecap: round; }
+.poke-more { margin-top: 10px; font-size: .88rem; }
+.poke-more > summary { color: var(--muted); cursor: pointer; }
+.poke-more p { margin: 6px 0 0; }
+.poke-res { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); margin: 4px 0 8px; }
+.poke-res .poke-svg { width: 72px; flex: none; }
+.poke-res b { display: block; font-size: 1.05rem; }
+.poke-res small { display: block; }
+.poke-res.poke-ready { background: var(--ok-soft); }
+.poke-res.poke-over { background: var(--warn-soft); }
+.poke-txt { margin: 4px 0 8px; font-size: .9rem; }
+.poke-note { font-size: .85rem; color: var(--muted); margin: -2px 0 8px; }
+.poke-tips { margin: 2px 0 10px; padding-left: 20px; font-size: .9rem; }
+
+/* ---------- 2.8: 🔬 Krumen-Analyse ---------- */
+.crumb-wrap { width: 100%; border-radius: 12px; overflow: hidden; background: var(--surface-2); line-height: 0; }
+.crumb-wrap canvas { width: 100%; height: auto; display: block; cursor: crosshair; touch-action: manipulation; }
+.crumb-sl { margin: 10px 0 2px; align-items: center; }
+.crumb-res { margin: 10px 0; min-height: 60px; }
+.crumb-lbl { font-size: .95rem; margin-bottom: 8px; }
+.cm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 6px; }
+.cm { font-size: .88rem; }
+.cm b { font-size: 1.15rem; }
+.cm-bar { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin: 3px 0 2px; }
+.cm-bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+.cm small { font-size: .72rem; }
+.crumb-h { font-size: .86rem; margin-top: 6px; padding: 6px 10px; border-radius: 10px; background: var(--surface-2); }
+.crumb-h.ok { background: var(--ok-soft); }
+.crumb-h.warn { background: var(--warn-soft); }
+.crumb-pick { margin-top: 10px; }
+.crumb-pick .thumbs { margin-top: 4px; }
+.crumb-chart { width: 100%; height: auto; display: block; margin-top: 4px; }
+.crumb-chart .grid { stroke: var(--line); stroke-width: 1; }
+.crumb-chart .ax { fill: var(--muted); font-size: 10px; }
+.crumb-chart .cl-open { fill: none; stroke: var(--accent); stroke-width: 2.2; }
+.crumb-chart .cl-even { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-dasharray: 4 3; }
+.crumb-chart .cp-open { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.crumb-chart .cp-open.cur { stroke: var(--text); }
+.crumb-chart .cp-even { fill: var(--muted); }
+.crumb-leg { display: flex; gap: 14px; font-size: .78rem; margin: 2px 0 8px; }
+.crumb-leg .lg-open { color: var(--accent); }
+.crumb-leg .lg-even { color: var(--muted); }
+.crumb-eff { font-size: .9rem; margin-bottom: 6px; }
+.crumb-eff .up { color: var(--ok); }
+.crumb-eff .down { color: var(--warn); }

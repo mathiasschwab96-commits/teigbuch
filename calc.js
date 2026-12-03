@@ -480,7 +480,7 @@ function keepUnknown(src, known) {
 const R_KEYS = ['v', 'id', 'name', 'category', 'description', 'source', 'tags', 'favorite', 'photos', 'cover', 'yield', 'flours', 'water', 'oil', 'salt', 'yeastType', 'yeastPct', 'extras', 'preferments', 'steps', 'ddt', 'notes', 'createdAt', 'updatedAt', 'lamination', 'pan', 'parts'];
 const PF_KEYS = ['id', 'type', 'name', 'flourPct', 'hydration', 'yeastPct', 'starterPct', 'starterHydration', 'flourName', 'liquid', 'saltPct', 'seeds', 'milkShare', 'extras', 'starterFrom', 'flours', 'liquidName'];
 const ST_KEYS = ['id', 'kind', 'name', 'durationMin', 'location', 'temp', 'notes', 'parallel', 'align', 'stage', 'repeat'];
-const L_KEYS = ['v', 'id', 'recipeId', 'date', 'rating', 'sub', 'params', 'roomTemp', 'doughTemp', 'fridgeTemp', 'waterTemp', 'iceG', 'oven', 'bakeTemp', 'bakeTime', 'notes', 'nextTime', 'photos', 'sessionId', 'createdAt', 'updatedAt', 'protocol'];
+const L_KEYS = ['v', 'id', 'recipeId', 'date', 'rating', 'sub', 'params', 'roomTemp', 'doughTemp', 'fridgeTemp', 'waterTemp', 'iceG', 'oven', 'bakeTemp', 'bakeTime', 'notes', 'nextTime', 'photos', 'sessionId', 'createdAt', 'updatedAt', 'protocol', 'crumb'];
 
 // ---------- Meine Kulturen (ab Schema 6): Anstellgut & Co., die gefüttert werden ----------
 // ratio = Anstellgut : Mehl : Wasser; lead = Stunden vor dem Backtag fürs Auffrischen
@@ -564,7 +564,9 @@ export function sanitizeProtocol(p) {
       const meas = {};
       MEAS_KEYS.forEach((k) => { const v = optN(s?.meas?.[k]); if (v !== null) meas[k] = v; });
       return {
-        ...keepUnknown(s, ['name', 'kind', 'loc', 'plan', 'rec', 'sid', 'act', 'start', 'end', 'par', 'temp', 'stage', 'note', 'feel', 'photos', 'meas', 'shift', 'comp']),
+        // Ab Schema 12: Fingertest-Verlauf [{ r: 'under'|'ready'|'over', m: Minuten seit Schrittbeginn }]
+        ...(Array.isArray(s?.poke) ? { poke: s.poke.filter((x) => ['under', 'ready', 'over'].includes(x?.r)).slice(0, 10).map((x) => ({ r: x.r, m: Math.max(0, Math.round(num(x.m))) })) } : {}),
+        ...keepUnknown(s, ['name', 'kind', 'loc', 'plan', 'rec', 'sid', 'poke', 'act', 'start', 'end', 'par', 'temp', 'stage', 'note', 'feel', 'photos', 'meas', 'shift', 'comp']),
         // Ab Schema 11: Dauer laut Rezept (null = Schritt steht nicht im Rezept) und Rezept-Schritt-ID.
         // Fehlt „rec“ (ältere Einträge), bleibt das Feld weg – die App vergleicht dann über das Rezept.
         ...(s && 'rec' in s ? { rec: optN(s.rec) } : {}), ...(s?.sid ? { sid: str(s.sid, 40) } : {}),
@@ -662,7 +664,23 @@ export function sanitizeLog(l) {
     bakeTemp: str(l.bakeTemp, 10), bakeTime: str(l.bakeTime, 40), notes: str(l.notes, 4000), nextTime: str(l.nextTime, 1000),
     photos: (Array.isArray(l.photos) ? l.photos : []).map(safeId).filter(Boolean), sessionId: safeId(l.sessionId) || null,
     protocol: sanitizeProtocol(l.protocol),
+    crumb: sanitizeCrumb(l.crumb),
     createdAt: num(l.createdAt) || Date.now(), updatedAt: num(l.updatedAt) || 0,
+  };
+}
+// Krumen-Analyse (ab Schema 12): Messwerte des Anschnitt-Fotos. null = nicht gemessen (wird nie geraten).
+// open/even 0–100, por Porenanteil 0–1, d Porengröße (% der Ausschnittbreite), big größte Pore (Anteil), grad oben/unten,
+// n Anzahl Poren, x/y/s Ausschnitt (0–1), photo = Foto-ID, at = Messzeitpunkt
+export function sanitizeCrumb(c) {
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return null;
+  const n01 = (v) => Math.max(0, Math.min(1, num(v))), n100 = (v) => Math.max(0, Math.min(100, Math.round(num(v))));
+  if (c.open === undefined || c.open === null || c.open === '' || !Number.isFinite(Number(c.open))) return null;
+  return {
+    ...keepUnknown(c, ['open', 'even', 'por', 'd', 'big', 'grad', 'n', 'x', 'y', 's', 'photo', 'at']),
+    open: n100(c.open), even: n100(c.even), por: n01(c.por), d: Math.max(0, Math.min(100, num(c.d))), big: n01(c.big),
+    grad: Math.max(-5, Math.min(5, num(c.grad))), n: Math.max(0, Math.round(num(c.n))),
+    x: c.x === undefined ? 0.5 : n01(c.x), y: c.y === undefined ? 0.5 : n01(c.y), s: c.s === undefined ? 0.5 : Math.max(0.1, n01(c.s)),
+    photo: safeId(c.photo) || null, at: num(c.at) || 0,
   };
 }
 

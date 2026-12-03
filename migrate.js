@@ -44,9 +44,11 @@
 //  11  App 2.7.1 – Backprotokoll-Schritte (log.protocol.steps) optional mit „rec“ (Dauer laut Rezept, null = nicht im
 //               Rezept) und „sid“ (Rezept-Schritt-ID). Ältere Einträge bleiben ohne – die App vergleicht dann über das
 //               Rezept (Schritt-ID bzw. eindeutiger Name). Nichts wird geraten oder umgerechnet.
+//  12  App 2.8 – Tagebuch „crumb“ (Krumen-Analyse vom Anschnitt-Foto, null = nicht gemessen) und im Backprotokoll je
+//               Schritt optional „poke“ (Fingertest-Verlauf). Ältere Einträge: crumb = null, poke fehlt – nichts geraten.
 import { num, sanitizeRecipe, sanitizeLog, sanitizeCulture, sanitizeFlour, CATEGORIES, isCake } from './calc.js';
 
-export const SCHEMA = 11;
+export const SCHEMA = 12;
 
 const RECIPE_MIGRATIONS = {
   // 1 → 2
@@ -98,6 +100,7 @@ const RECIPE_MIGRATIONS = {
   // 9 → 10: keine Änderung am Rezept (neu sind nur Getreide/Art bei „Meine Mehle“)
   9: (r) => r,
   10: (r) => r,
+  11: (r) => r,
 };
 
 const LOG_MIGRATIONS = {
@@ -116,6 +119,7 @@ const LOG_MIGRATIONS = {
   8: (l) => l,
   9: (l) => l,
   10: (l) => l,
+  11: (l) => ({ ...l, crumb: l.crumb ?? null }),
 };
 
 function run(rec, migrations) {
