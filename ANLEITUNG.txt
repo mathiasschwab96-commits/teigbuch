@@ -329,6 +329,32 @@ H3. Eigenes Rezept anlegen: Rezepte -> "+ Rezept" -> Vorlage oder
       6 Teigführung  "✨ Ablauf vorschlagen" und anpassen, oder selbst anlegen
       7 Fotos & Notizen
 
+    🥐 FEINGEBÄCK (Croissant, Plunder, Brioche, Hefezopf): gleiche Schritte.
+      - Milch, Ei, Butter, Zucker unter "Salz, Hefe & Co." -> "Weitere
+        Zutaten". Die App zeigt die wirksame Flüssigkeit inkl. Milch/Ei.
+      - Ziehfett (Croissant, Plunder): dort "🧈 Ziehfett zum Tourieren"
+        aufklappen, z. B. 50 % vom Mehl. Es zählt zum Stückgewicht.
+      - Im Ablauf gibt es die Schritt-Art "Tourieren"; beim ersten
+        Tourieren zeigt der Backvorgang das Ziehfett zum Abhaken.
+
+    🎂 KUCHEN & TORTEN: eigener, kürzerer Editor
+      1 Grunddaten   Kategorie "Kuchen"
+      2 Form & Menge rund (Ø), eckig (Länge × Breite), Stückzahl (Muffins)
+                     oder "keine Angabe"
+      3 Zutaten      wie im Originalrezept in g, ml, Stk, EL, TL, Pck, Prise;
+                     mehrere Bestandteile möglich (Boden, Füllung, Creme …)
+      4 Ablauf       Schritte; unter "Weitere Optionen" -> "Zutaten zeigen"
+                     legst du fest, welcher Bestandteil in welchem Schritt
+                     gebraucht wird
+      5 Fotos & Notizen
+    Umrechnen: Rezept öffnen -> "Menge anpassen" -> andere Form wählen
+    (z. B. Ø 20 statt Ø 26) oder "Faktor". Gerechnet wird nach Fläche, die
+    Höhe bleibt gleich. Halbe Eier usw. zeigt die App als "½ Stk ≈ 26 g".
+    "Als Standard" rechnet das Rezept dauerhaft auf die neue Form um.
+
+    Feingebäck und Kuchen lassen sich unter Einstellungen -> Funktionen ->
+    "🥐 Feingebäck & Kuchen" ausblenden.
+
     TIPP – Rezept aus Screenshot, Foto, Link oder Videobeschreibung
     übernehmen lassen: "+ Rezept" -> "📷 Aus Bild, Link oder Text"
       1. "Auftrag kopieren" (oder "An KI-App teilen")
@@ -354,23 +380,184 @@ H4. Menge ändern (skalieren): Rezept öffnen -> Reiter "Zutaten" ->
     "Zurück auf …" stellt die Originalmenge wieder her.
 
 H5. Backen: Rezept öffnen -> "Backen planen"
-      - "Jetzt starten": zeigt sofort, wann gebacken wird
-      - "Backen um …": rechnet die Startzeit rückwärts aus
+      - Oben drei Reiter: "Jetzt" (sofort starten), "Backzeit" (wann
+        gebacken werden soll – die Startzeit wird rückwärts ausgerechnet)
+        und "Startzeit". Tag im Kalender antippen, Uhrzeit per Chip oder
+        ±15 min; 🌙 an einer Uhrzeit = dann fiele ein Schritt in die Nachtruhe
+      - Schritte ohne Dauer (häufig nach dem KI-Import) meldet die App
+        über dem Zeitplan; "Typische Zeiten einsetzen" füllt sie aus
+        (z. B. Formen 15 min, Ofen vorheizen 45 min) – im Editor änderbar.
       - "Menge für diesen Backtag": z. B. 3 × 280 g – nur für diesen
         Backtag, das Rezept bleibt unverändert
       - "Weitere Anpassungen" (eingeklappt): Hydration, Raumtemperatur
       - Fällt ein Schritt in die Nacht: "🪄 Anpassen"
+      - "🧪 Gärzeit & Hefe" (eingeklappt): Gärzeiten für diesen Backtag
+        ändern (in Stunden) – die Hefe passt sich an (doppelte Zeit ≈
+        halbe Hefe, Kühlschrank zählt etwa ⅐). "Hefe anpassen" lässt sich
+        abwählen, "↶ Rezeptzeiten" stellt alles zurück.
 H6. Während des Backens:
-      - Bei Schritten, in denen gemischt wird, stehen die Zutaten im
-        Bild (antippen = abhaken), darunter der Knopf "Weiter: …".
+      - Unter dem Timer drei Reiter: "🧾 Zutaten · 🎨 Anpassen · 📝 Notieren"
+        – immer nur einer offen, vorausgewählt die Zutaten (antippen =
+        abhaken). Den offenen Reiter nochmal antippen klappt ihn zu. Ein
+        Punkt am Reiter heißt: dort ist schon etwas eingetragen.
+        Darunter der Knopf "Weiter: …" – er bleibt beim Scrollen sichtbar.
       - "Weiter" tippen, wenn ein Schritt erledigt ist. Läuft der Schritt
         noch, fragt die App zur Sicherheit nach.
       - "↶ Zurück" öffnet den zuletzt erledigten Schritt wieder.
-      - "🌡️ Temperatur notieren": Teig-, Raum- und Kühlschranktemperatur;
-        beim Hauptteig zusätzlich Wassertemperatur und Eis.
-      - "🙌 Groß" öffnet den Teighände-Modus.
-H7. Danach: Tagebuch-Eintrag mit Sternen, Notizen und Fotos anlegen.
+      - "⚖️ Menge … ändern" (nur bis zum ersten erledigten Schritt, z. B.
+        wenn Gäste absagen: 8 -> 6 Teiglinge): Anzahl oder Gewicht ändern,
+        alle Zutaten und Anpassungen werden umgerechnet. Abschaltbar unter
+        Einstellungen -> 🧩 Funktionen.
+      - Ist ein Schritt über 15 min überfällig: "Schon weitergemacht und
+        nur vergessen zu tippen?" -> "✓ War um … fertig" oder eigene
+        Uhrzeit eintragen. Der Ablauf rechnet ab dieser Zeit weiter.
+      - Wird es später? ⋯ -> "Backzeit verschieben": +30 min bis +3 h
+        (oder früher). Die Zeit kommt auf die längste Kühlschrank-Gare,
+        sonst auf den laufenden Schritt.
+      - "Ofen vorheizen" & Co. (nebenher) werden mit erledigt, sobald du
+        den nächsten Hauptschritt abschließt.
+      - "📝 Notieren": Teig-, Raum- und
+        Kühlschranktemperatur (beim Hauptteig auch Wasser und Eis),
+        Teiggefühl (zu fest · passt · zu weich · klebrig), Notiz und Foto.
+      - "🎨 Anpassen": Oben steht, was sich gegenüber dem Rezept geändert
+        hat: Hydration des Vorteigs (z. B. "Biga 36 % statt 44 %"),
+        Hydration des ganzen Teigs, Salz/Hefe und die Teigmenge.
+        Darunter "Ausgleichen" mit fertigen Knöpfen:
+          "💧 Biga wieder 44 %"   -> Wasser im Vorteig passend ergänzen
+          "💧 Gesamt wieder 65 %" -> Wasser im Hauptteig (berücksichtigt,
+                                     wie viel Wasser ein anderes Mehl aufnimmt)
+          "🧂 Salz und Hefe angleichen" -> passend zur neuen Mehlmenge
+        Dann die Mengen zum Ändern, die Ziel-Hydration (im Vorteig für den
+        Vorteig, sonst für den ganzen Teig), +10 g Wasser/Mehl. Was schon
+        im Teig ist (z. B. der fertige Vorteig), bleibt dabei fest.
+        "↶ Alles in diesem Schritt wie geplant" nimmt die Änderungen zurück.
+        "⇄ Mehlsorte" (Hauptteig und Vorteig): eine Sorte dazumischen oder
+        "statt …" einen Teil ersetzen: die Menge wird vom alten Mehl
+        abgezogen, die Mehlmenge bleibt gleich (ohne Menge = ganz tauschen). "＋ Zutat" (nur
+        Hauptteig): z. B. 20 g Honig. Auch Zutaten im Vorteig (Zucker,
+        Butter …) lassen sich ändern.
+      - "👆 Fingertest" (nur bei der Stückgare, erscheint als erster Reiter):
+        Oben steht, wie weich dein Teig ist (Hydration im Vergleich zu dem,
+        was das Mehl verträgt). Finger nass machen, ca. 1 cm schräg
+        eindrücken und eines der drei Bilder antippen:
+          "Braucht noch" -> "In 15 min / 30 min / 1 h" verlängert den Timer.
+          "Bereit"       -> "Weiter: …" springt direkt zum nächsten Schritt.
+          "Übergärig"    -> Tipps und "Sofort weiter".
+        "💡 Worauf achten" erklärt, worauf es bei deinem Teig ankommt
+        (weicher Teig, Kühlschrank, Vollkorn, Butter/Zucker). Bei Roggen ab
+        50 % gilt eine eigene Anleitung (Risse statt Zurückfedern).
+        Hast du das Rezept schon öfter gebacken, steht dort, nach wie vielen
+        Minuten der Teig bisher bereit war.
+      - Nebenher-Schritte (z. B. "Ofen vorheizen" während der Gare) stehen
+        klein unter dem Timer – mit Countdown und ✓.
+      - "🙌 Groß" öffnet den Teighände-Modus (dort auch +10 g Wasser/Mehl).
+H7. Danach: Tagebuch-Eintrag mit Sternen, Fotos, Notizen und "Nächstes
+    Mal" anlegen. Automatisch übernommen (eingeklappt unter "📋 Vom Backtag
+    übernommen" – nur ändern, was anders war):
+      - "⏱ Ablauf": jeder Schritt Rezept/tatsächlich, Abweichungen zum
+        REZEPT farbig (auch im Planer geänderte Gärzeiten),
+        Notizen, Fotos, Teiggefühl; "✎ Zeiten korrigieren" falls du "Weiter"
+        zu spät getippt hast.
+      - "🧾 Zutaten dieses Backtags" inkl. Anpassungen.
+      - Mit Anpassungen: "Ins Rezept" oder "Als Variante" (eigenes Rezept,
+        Original bleibt). Weichen Zeiten ab: "Zeiten ins Rezept übernehmen"
+        (auf 5 min gerundet, Nebenher-Schritte bleiben außen vor). Beim nächsten Planen fragt die App: "Letztes Mal
+        angepasst – Übernehmen?" (gilt nur für diesen Backtag).
+    🔬 Krume analysieren (im Eintrag unter den Fotos, nicht bei Kuchen):
+      - Brot ganz auskühlen lassen, in der Mitte aufschneiden und die
+        Schnittfläche gerade von vorn bei Tageslicht fotografieren (ohne
+        Blitz, Krume füllt möglichst das Bild).
+      - Den weißen Rahmen auf die Krume tippen, mit "Ausschnitt" die Größe
+        wählen (nur Krume, keine Kruste). Orange = erkannte Poren.
+      - "Übernehmen": Offenheit und Gleichmäßigkeit (0–100), Einordnung
+        (dicht … sehr offen) und Hinweise (z. B. große Löcher, oben offener
+        als unten). Ein Foto ist kein Labor – vergleiche am besten Fotos,
+        die gleich aufgenommen wurden.
+      - Ab zwei Messungen zeigt das Rezept unter "Tagebuch" die Kurve
+        "🔬 Krume im Verlauf" und "Wirkt es?": was du zuletzt geändert hast
+        (Hydration, Mehl, Zeit …) und wie sich die Krume verändert hat.
+    Eintrag antippen = Ansicht mit den Reitern Übersicht / Zutaten /
+    Backprozess (Abweichungen rechts als farbiges Kästchen, Schritt
+    antippen zeigt Notiz und Fotos). Ändern über den Stift oben rechts.
+    Rezept -> Tagebuch -> "⇄ Vergleichen": zwei Backtage nebeneinander,
+    nur die Unterschiede, der besser bewertete ist hervorgehoben.
     Erreichte Erfolge (🏅) siehst du ganz unten in den Einstellungen.
+
+    🫙 Meine Kulturen (Reiter "Backen" -> "Meine Kulturen"):
+      - "Kultur anlegen" -> Art wählen (Roggensauer, Weizensauer, Dinkel,
+        Lievito Madre, LiCoLi, Hefewasser, eigene). Fütter-Rhythmus,
+        Verhältnis (Anstellgut : Mehl : Wasser) und Auffrisch-Zeit stehen
+        unter "⚙️ Einstellungen" und sind änderbar.
+      - "✓ Gefüttert" trägt eine Fütterung ein (optional Temperatur,
+        "verdoppelt nach … h", Notiz). Ist eine Fütterung fällig, zeigt die
+        Übersicht einen Hinweis. Zuverlässige Erinnerung: "Erinnerung in
+        Kalender (wiederkehrend)".
+      - Füttern-Rechner: gewünschte Menge eingeben, z. B. 90 g -> die App
+        sagt, wie viel Anstellgut, Mehl und Wasser.
+      - Backen planen (Rezepte mit Sauerteig/Madre): "Anstellgut vorher
+        auffrischen?" -> Kultur wählen. Die App setzt "auffrischen" und
+        "reifen lassen" rechtzeitig vor den Ablauf und trägt die Fütterung
+        beim Abhaken automatisch ein. Der Schritt "auffrischen" nennt die
+        Mengen (Anstellgut + Mehl + Wasser nach deinem Verhältnis): so viel,
+        wie das Rezept braucht, plus 20 g Rest zum Weiterführen.
+        Allgemein gilt: Aufgeklappte Schritte zeigen die Zutaten mit den
+        Mengen des Backtags; Mengen im Schritt-Text werden umgerechnet (fett).
+      - Geräte-Sync: einmalig das aktuelle supabase-setup.sql ausführen
+        (siehe ANLEITUNG-UPDATE.txt).
+
+    Vorteige (Editor -> "Vorteig"): neben Biga, Poolish, Sauerteig und
+    Lievito Madre auch Dampfl, Pâte fermentée (mit Salz), Tangzhong,
+    Yudane und Quellstück (Schrot/Mehl · Saaten · Altbrot – Saaten und
+    Altbrot zählen nicht zum Mehl). Bei "🥛 Milch & Co." wird die
+    Flüssigkeit des Vorteigs von der gleichnamigen Zutat im Rezept
+    abgezogen – unter "Salz, Hefe & Co." steht die gesamte Menge. Statt
+    Milch geht auch Bier, Buttermilch, Joghurt … (Feld "Flüssigkeit").
+    "Gemischt" erlaubt Wasser UND Milch (z. B. Tangzhong 43 g + 43 g).
+    Mehlsorte im Vorteig: "+ mischen" für eine Mischung (z. B. Sauerteig
+    aus 80 % Roggen + 20 % Weizen); die Summe sollte 100 % sein.
+    "+ Zutat in diesen Vorteig": z. B. Zucker, Butter, Eigelb im ersten
+    Panettone-Teig – der Rest bleibt im Hauptteig.
+    Mehrstufiger Sauerteig: ab dem 2. Sauerteig "Anstellgut: Ganze Stufe
+    …" wählen (Anfrischsauer -> Grundsauer -> Vollsauer). In den Hauptteig
+    kommt nur die letzte Stufe.
+
+    🌾 Meine Mehle (Reiter "Backen" -> "Meine Mehle"):
+      - "Mehl anlegen": Getreide und Art wählen (Typen aus Österreich,
+        Deutschland, Italien), Name, Hersteller, Farbe. Leere Kennwerte
+        zeigen den Richtwert der Art grau; Angaben von der Packung (W,
+        Eiweiß, Wasseraufnahme, P/L, Fallzahl) überschreiben ihn.
+      - Das kleine ⓘ neben Getreide, Art und jedem Kennwert zeigt Infos
+        und eine Einschätzung (z. B. ob ein Wert für die Art ungewöhnlich
+        ist). "🧠 Einschätzung": wofür das Mehl gut ist + Tipps.
+      - Rezept-Editor -> "Mehl & Wasser" -> "ⓘ Mehl-Analyse": die ganze
+        Mischung nach Anteilen (Backstärke, Wasser, Roggen-Säuerung …).
+      - Mehl getauscht (Planer oder "🎨 Anpassen"): die App sagt, ob das
+        neue Mehl mehr oder weniger Wasser braucht, mit Knopf zum
+        Übernehmen.
+      - Vorrat (+1 kg / +5 kg / +25 kg), Preis €/kg, Mindesthaltbarkeit.
+      - Im Rezept-Editor stehen deine Mehle farbig zuerst; ein Chip
+        "🌾 dein Mehl" schlägt die passende Hydration vor.
+      - Planer -> "🌾 Mehl für diesen Backtag": Rezept-Mehl gegen eines
+        deiner Mehle tauschen, Vorrat prüfen, Mehlkosten sehen. Beim
+        Start wird der Vorrat abgezogen (Abbruch vor dem Kneten: zurück).
+      - Beim Backen: "🎨 Anpassen" -> "⇄ Mehlsorte" zeigt deine Mehle.
+      - Ohne Vorrat/Preis: Einstellungen -> Funktionen -> "🫙 Vorrat &
+        Kosten" ausschalten.
+
+    🚦 Mehl-Ampel (Editor -> "Mehl & Wasser", Rezeptseite, Planer):
+    prüft Hydration, Gärzeit gegen Backstärke (W), Roggen ohne
+    Sauerteig und sehr reiche Teige. 🟢 passt · 🟡 bitte prüfen ·
+    🔴 passt nicht gut – antippen zeigt Grund und Tipp. Ein W-Wert im
+    Mehlnamen ("Tipo 00 W 300") wird erkannt.
+
+    Rezept umstellen: Rezept -> ⋯ -> "🔁 Umstellen: Hefe ⇄ Sauerteig".
+    Die App zeigt, was sich ändert (Vorteig, Hefe, Garzeiten), und legt
+    eine neue Variante an – das Original bleibt. Es ist ein Faustregel-
+    Vorschlag: beim ersten Backen den Teig beobachten.
+
+    Parallele Schritte im Editor: Schritt aufklappen -> "Wann?" ->
+    Danach · Zusammen starten · Zusammen fertig. "Zusammen fertig" ist
+    für Ofen vorheizen während der Gare: der Ofen ist genau dann heiß.
 H8. Optional: Zusatzfunktionen unter Einstellungen -> Funktionen an/aus.
 
 Zusätzliche Sicherung (empfohlen, ca. 1x im Monat):

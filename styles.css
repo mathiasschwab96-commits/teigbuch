@@ -535,6 +535,28 @@ details.adj[open] > summary { margin-bottom: 8px; }
 .adj-row.chg span:first-child, tr.chg td:first-child { font-weight: 700; }
 .adj-info { font-size: .86rem; color: var(--muted); margin: 8px 0; line-height: 1.5; }
 .adj-info b { color: var(--text); }
+/* 2.9 Anpassen: Übersicht oben + Ausgleichen-Knöpfe */
+.adj-sum { background: var(--surface-2); border-radius: var(--r-sm); padding: 8px 12px; margin-bottom: 8px; font-size: .88rem; }
+.adj-k { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; }
+.adj-k > span:last-child { text-align: right; }
+.adj-k.off > span:last-child b { color: var(--warn); }
+.adj-row small.muted { font-weight: 400; }
+.adj-fixes { margin: 10px 0 6px; display: grid; gap: 6px; }
+.adj-fixes-h { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 650; }
+.adj-fix { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: var(--r-sm); padding: 9px 12px; font: inherit; font-size: .92rem; cursor: pointer; }
+.adj-fix small { color: var(--muted); }
+.adj-fix:active { background: var(--surface-2); }
+/* 2.9 Schritt überfällig */
+.late-card { margin: 10px 0 4px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--warn-soft); color: var(--text); text-align: left; font-size: .9rem; display: grid; gap: 8px; justify-items: start; }
+.late-card .late-t { display: flex; align-items: center; gap: 8px; }
+.late-card .late-t .in { width: auto; padding: 6px 10px; }
+/* 2.9 Menge vor dem ersten Schritt */
+.qty-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin: 10px 0 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--text); font: inherit; font-size: .92rem; text-align: left; cursor: pointer; }
+.qty-line .qty-edit { color: var(--accent); font-weight: 650; white-space: nowrap; }
+.qty-card { margin-top: 10px; }
+.qty-ctl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.qty-ctl .qty-n { width: 64px; text-align: center; }
+.qty-f { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 tr.chg td.num { color: var(--accent, inherit); font-weight: 700; }
 .delta { font-size: .76rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; margin-left: 4px; white-space: nowrap; }
 .delta.up { background: var(--warn-soft); color: var(--warn); }

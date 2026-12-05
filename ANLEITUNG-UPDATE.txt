@@ -1,0 +1,703 @@
+==================================================================
+  TEIGBUCH – Update einspielen (neue App-Version aufs Handy bringen)
+==================================================================
+
+Kurz gesagt: Geänderte Dateien bei GitHub hochladen -> 1–2 Minuten
+warten -> App auf dem Handy einmal schließen und wieder öffnen.
+Deine Rezepte, dein Tagebuch und dein Konto bleiben dabei unverändert.
+
+Dauer: ca. 5 Minuten, am besten am PC.
+
+Deine App-Adresse:
+    https://mathiasschwab96-commits.github.io/teigbuch/
+
+
+------------------------------------------------------------------
+DIESES UPDATE: Version 2.9.0 – Anpassen neu, Menge ändern, Verspätung
+------------------------------------------------------------------
+
+Neu:
+  - 🎨 Anpassen (Backvorgang) neu aufgebaut: Oben steht jetzt, was sich
+    geändert hat – Hydration des Vorteigs (z. B. "Biga 36 % statt 44 %"),
+    Hydration des ganzen Teigs, Salz/Hefe und Teigmenge. Direkt darunter
+    "Ausgleichen" mit fertigen Knöpfen:
+      💧 Biga wieder 44 %  (Wasser im Vorteig passend nachgießen)
+      💧 Gesamt wieder 65 % (Wasser im Hauptteig – berücksichtigt, wie viel
+         Wasser ein anderes Mehl aufnimmt)
+      🧂 Salz und Hefe angleichen (auch bei 100 % Biga: die Hefe im Vorteig)
+  - ⚖️ Menge vor dem Start ändern: Bei einem geplanten Backvorgang kannst
+    du vor dem ersten Schritt noch die Anzahl/das Gewicht ändern (z. B.
+    Pizza für 8 -> 6 Teiglinge). Alle Zutaten und deine Anpassungen werden
+    umgerechnet. Abschaltbar unter Einstellungen -> 🧩 Funktionen.
+  - ⏰ Verspätet? Ist ein Schritt länger als 15 min überfällig, fragt die
+    App: "Schon weitergemacht und nur vergessen zu tippen?" – mit
+    "✓ War um 14:30 fertig" oder eigener Uhrzeit.
+  - ⋯ -> "Backzeit verschieben": den ganzen Ablauf um 30 min bis 3 h
+    später (oder früher) legen – am besten über die Kühlschrank-Gare.
+  - KI-Import: Schritte ohne Zeitangabe werden gemeldet, mit Knopf
+    "Typische Zeiten einsetzen".
+  - Planer: Reiter heißen kurz "Jetzt · Backzeit · Startzeit" (passt aufs
+    Handy).
+Behoben:
+  - Nach "Backen" sprang der Backvorgang auf ein nicht abgehaktes
+    "Ofen vorheizen" zurück – Nebenher-Schritte werden jetzt mit erledigt.
+  - Wecker klingelte jede Minute neu, wenn ein Schritt ohne Dauer auf
+    einen offenen Nebenher-Schritt folgte.
+  - Teige nur mit Milch zeigten "Hydration 0 %" – jetzt "Flüssigkeit
+    … wirksam"; die Zeile "Wasser 0 g" entfällt.
+Laufende Backvorgänge aus 2.8 bleiben erhalten. "Menge ändern" gibt es
+dort nur, wenn das Rezept seitdem nicht geändert wurde.
+
+Diese Dateien hochladen (Sprung von 2.8.0 auf 2.9.0):
+    app.js, styles.css, sw.js
+  NICHT hochladen/überschreiben: config.js
+  Supabase: keine Änderung nötig.
+  Kommst du von 2.7.1 oder älter: zusätzlich die Dateien aus den
+  Abschnitten weiter unten.
+
+
+Version 2.8.0 – Fingertest & Krumen-Analyse
+------------------------------------------------------------------
+
+Neu:
+  - 👆 Fingertest: Bei der Stückgare gibt es im Backvorgang einen Reiter
+    "👆 Fingertest". Die App sagt dir, wie weich dein Teig ist (Hydration
+    im Vergleich zu dem, was das Mehl verträgt) und worauf du achten musst
+    (Kühlschrank, Vollkorn, Butter/Zucker, Roggen). Drei Bilder zum
+    Antippen: "Braucht noch" verlängert den Timer (15 min / 30 min / 1 h),
+    "Bereit" springt direkt weiter, "Übergärig" gibt Tipps. Das Ergebnis
+    steht im Backprotokoll; beim nächsten Mal zeigt die App, nach wie
+    vielen Minuten der Teig bisher bereit war.
+  - 🔬 Krumen-Analyse im Tagebuch: Anschnittfläche fotografieren, Rahmen
+    auf die Krume setzen -> die App misst direkt auf dem Handy Offenheit
+    und Gleichmäßigkeit (0–100), zeigt die erkannten Poren orange und
+    gibt Hinweise. Ab zwei Messungen: Kurve "🔬 Krume im Verlauf" mit
+    "Wirkt es?" (was du geändert hast und wie sich die Krume verändert hat).
+    Auch im Vergleich zweier Backtage und in der Tagebuch-Liste (🔬 Wert).
+  - Beides lässt sich unter Einstellungen -> 🧩 Funktionen abschalten.
+  - Neuer Erfolg 🔬 Krumen-Forscher (3 Messungen).
+Alte Tagebuch-Einträge bleiben unverändert (Krume = noch nicht gemessen).
+
+Diese Dateien hochladen (Sprung von 2.7.1 auf 2.8.0):
+    app.js, calc.js, extras.js, migrate.js, styles.css, sw.js
+    crumb.js   <- NEUE Datei, unbedingt mit hochladen!
+  dazu (für die Kompatibilitätstests) den Ordner tests komplett.
+  NICHT hochladen/überschreiben: config.js
+  Supabase: keine Änderung nötig.
+  Kommst du von 2.7.0 oder älter: zusätzlich die Dateien aus den
+  Abschnitten weiter unten.
+
+
+Version 2.7.1 – Übersicht beim Backen & Zeiten zum Rezept
+------------------------------------------------------------------
+
+Neu:
+  - Backvorgang: Unter dem Timer drei Reiter "🧾 Zutaten · 🎨 Anpassen ·
+    📝 Notieren". Es ist immer nur einer offen, vorausgewählt sind die
+    Zutaten (gibt es im Schritt keine, ist zunächst nichts offen). Ein
+    Punkt am Reiter zeigt, dass dort schon etwas eingetragen/angepasst
+    ist. Der Weiter-Knopf bleibt beim Scrollen unten sichtbar.
+  - Neuer Tagebuch-Eintrag: oben nur, was du eintragen musst – Sterne,
+    Fotos, Notizen, "Nächstes Mal". Ablauf, Zutaten, Parameter und
+    Temperaturen stecken eingeklappt in "📋 Vom Backtag übernommen".
+  - Zeiten im Tagebuch immer im Vergleich zum REZEPT (nicht mehr zum
+    geplanten Wert): "Rezept 20 h · tatsächlich 16 h 47 min −3 h 13 min",
+    ebenso bei "Größte Abweichungen zum Rezept" und der Gesamtzeit.
+    Gärzeiten, die du im Planer geändert hast, zählen damit als
+    Abweichung. Schritte, die nicht im Rezept stehen (z. B. Anstellgut
+    auffrischen), zeigen "nicht im Rezept".
+  - Tagebuch "🎨 Übernehmen …" bzw. "⋯": neu "Zeiten ins Rezept
+    übernehmen" (tatsächliche Dauern, auf 5 min gerundet; nebenher
+    erledigte Schritte bleiben außen vor).
+  - Mehl-Katalog: Dinkelfeinmehl heißt jetzt "D700 (fein)" /
+    "Dinkelmehl 700". Deine Auswahl bleibt erhalten.
+Behoben:
+  - "🎨 Anpassen → ⇄ Mehlsorte statt …": Die eingegebene Menge wird jetzt
+    vom alten Mehl ABGEZOGEN (200 g Dinkel statt Weizen → Weizen 200 g
+    weniger, Mehlmenge bleibt gleich). Menge leer = ganze Sorte tauschen.
+    Vorher fiel das alte Mehl ganz weg (Hydration z. B. 231 %).
+  - Fotos beim Notieren eines Schritts verschwanden auf manchen Handys:
+    Der Foto-Knopf öffnete direkt die Kamera, dabei beendete Android die
+    App im Hintergrund. Jetzt kommt die normale Auswahl (Kamera oder
+    Galerie) wie im Tagebuch.
+Alte Tagebuch-Einträge bleiben unverändert: Die App sucht die
+Rezept-Dauer über den Schritt im Rezept. Neue Einträge speichern sie mit.
+
+Diese Dateien hochladen (Sprung von 2.6.x oder 2.7.0 auf 2.7.1):
+    app.js, calc.js, extras.js, migrate.js, styles.css, sw.js
+  dazu (für die Kompatibilitätstests) den Ordner tests komplett.
+  Supabase: keine Änderung nötig.
+  Kommst du von 2.6.0 oder älter: zusätzlich alle Dateien aus dem
+  Abschnitt 2.6.1 weiter unten.
+
+
+Version 2.7.0 – Mehl-Katalog & Mehl-Analyse
+------------------------------------------------------------------
+
+Neu:
+  - 🌾 Meine Mehle: statt "Sorte" jetzt zwei Felder – Getreide (Weizen,
+    Dinkel, Roggen, Hartweizen, Einkorn, Emmer, Khorasan, Sonstiges) und
+    Art mit Typen aus Österreich (W480 glatt/griffig/Universal, W700,
+    W1600, R500, R960, R2500, Dinkelfeinmehl), Deutschland (405 … 1600,
+    Roggen 815 … 1740, Dinkel 630 … 1050) und Italien (Tipo 00, 0, 1, 2,
+    Integrale, Manitoba, Semola rimacinata).
+  - Zu jeder Art sind typische Werte hinterlegt (Eiweiß, W, Wasser-
+    aufnahme). Leere Felder zeigen den Richtwert grau – eigene Angaben
+    von der Packung überschreiben ihn.
+  - Kleines ⓘ neben Getreide, Art und jedem Kennwert: Infos und
+    Einschätzungen, z. B. "W 380 ist für W700 ungewöhnlich – Packung
+    prüfen" oder "Dinkel: viel Eiweiß heißt nicht viel Kraft".
+  - "🧠 Einschätzung": wofür das Mehl gut ist (Pizza, Brot, Semmeln,
+    Croissant, Kuchen …) und Verarbeitungs-Tipps je Getreide.
+  - Rezept-Editor, Schritt "Mehl & Wasser": "ⓘ Mehl-Analyse" für die
+    ganze Mischung – Zusammensetzung, Backstärke, Wasser, Roggen-
+    Säuerung (inkl. Vergleich mit deinem Sauerteig), Vollkorn, Dinkel,
+    und bei zu langer Gare ein Vorschlag für einen Manitoba-Anteil.
+  - Mehl getauscht (Planer "🌾 Mehl für diesen Backtag" oder beim Backen
+    "🎨 Anpassen → Mehlsorte statt …"): Die App sagt, ob das neue Mehl
+    mehr oder weniger Wasser aufnimmt, z. B. "W700 statt 1050: ca.
+    1,6 %-Punkte weniger Wasser → 70,5 % statt 72 %" – mit Knopf zum
+    Übernehmen.
+  - Rezept-Mehle werden jetzt auch mit österreichischen Namen erkannt
+    (z. B. "Weizenmehl 700", "Roggenmehl R960").
+Behoben:
+  - "Weizenmehl W1600" wurde als Backstärke W 160 gelesen (und "W700"
+    als W 700). Österreichische Typen gelten nicht mehr als W-Wert.
+Deine Mehle bleiben erhalten: Eindeutige alte Sorten werden übernommen
+(z. B. Roggen, Tipo 00), sonst bleibt die Art leer – die App erkennt
+sie weiter aus dem Namen ("erkannt: …"), du kannst sie auswählen.
+
+Diese Dateien hochladen (Sprung von 2.6.2 oder 2.6.3 auf 2.7.0):
+    app.js, calc.js, extras.js, migrate.js, styles.css, sw.js
+  dazu (für die Kompatibilitätstests) den Ordner tests komplett.
+  Supabase: keine Änderung nötig.
+  Kommst du von 2.6.0 oder älter: zusätzlich alle Dateien aus dem
+  Abschnitt 2.6.1 darunter.
+
+
+Version 2.6.3 – Mengen in den Schritten
+------------------------------------------------------------------
+
+Behoben:
+  - Aufgeklappte Schritte (Planer, Backvorgang, Rezept -> Ablauf)
+    zeigen jetzt die Zutaten der Stufe mit den Mengen des Backtags
+    (inkl. getauschter Mehle und "🎨 Anpassen").
+  - Mengen im Schritt-Text (z. B. "400 g Mehl, 240 g Wasser …") werden
+    auf den Backtag umgerechnet und fett angezeigt. Teilmengen wie
+    "ca. 30 g Wasser zurückhalten" bleiben Teilmengen (nur hochgerechnet).
+  - 🫙 "Anstellgut auffrischen" (Meine Kulturen) nennt jetzt die
+    Mengen: Anstellgut + Mehl + Wasser nach deinem Fütterungs-
+    verhältnis – so viel, wie das Rezept braucht, plus 20 g Rest zum
+    Weiterführen. Auch im laufenden Schritt und im Teighände-Modus.
+  - Mehrstufiger Sauerteig: statt "Vorige Stufe (komplett)" steht der
+    Name der Stufe, z. B. "Sauerteig (komplett)".
+  Gilt auch für schon laufende/geplante Backvorgänge.
+
+Diese Dateien hochladen (Sprung von 2.6.2 auf 2.6.3):
+    app.js, calc.js, styles.css, sw.js
+  Kommst du von 2.6.1: dieselben vier Dateien genügen (2.6.2 steckt mit drin).
+  Kommst du von 2.6.0 oder älter: zusätzlich alle Dateien aus dem
+  Abschnitt 2.6.1 darunter.
+
+
+Version 2.6.2 – Bildschirmbreite
+------------------------------------------------------------------
+
+Behoben:
+  - Die Seiten (v. a. der Reiter "Rezepte") waren auf schmalen Handys
+    breiter als der Bildschirm und ließen sich seitlich verschieben.
+    Lange Texte werden jetzt gekürzt bzw. umbrochen; die Seite passt
+    sich immer der Displaybreite an (geprüft bis 320 px Breite).
+  - Umschalter "Jetzt / Backen um / Start um" und die Vergleichstabelle
+    passen auch auf sehr kleine Handys.
+
+Diese Dateien hochladen (Sprung von 2.6.1 auf 2.6.2):
+    app.js, styles.css, sw.js
+  Kommst du von 2.6.0 oder älter: zusätzlich alle Dateien aus dem
+  Abschnitt 2.6.1 darunter.
+
+
+Neu in 2.6.1 – Meine Mehle
+------------------------------------------------------------------
+
+Neu in 2.6.1 (gegenüber 2.6.0):
+  - 📅 Kalender im Planer: Bei "Backen um …" / "Start um …" den Tag im
+    Monatskalender antippen, die Uhrzeit per Chip (12:00, 17:00 …),
+    ±15 min oder genau eingeben. Ein 🌙 an der Uhrzeit zeigt, dass
+    dann ein Schritt in deine Nachtruhe fiele. Nicht mögliche Tage
+    sind ausgegraut. Der Knopf unten heißt jetzt "In Kalender"
+    (Eintrag in den Handy-Kalender).
+  - Vorrat & Kosten abschaltbar: Einstellungen -> Funktionen -> unter
+    "🌾 Meine Mehle" -> "🫙 Vorrat & Kosten". Dann verschwinden Vorrat,
+    Preis, Vorratsabzug und Kosten; die Haltbarkeit (MHD) bleibt.
+  - Tagebuch: Die Mehle des Backtags werden jetzt richtig gespeichert
+    (auch im Planer getauschte und beim Backen dazugemischte Sorten).
+  - Tagebuch-Eintrag mit Anpassungen: sichtbarer Knopf
+    "🎨 Übernehmen …" (Ins Rezept / Als Variante) statt nur "⋯".
+  - "Als Variante speichern" springt zuverlässig zur neuen Variante.
+  - Vergleich: Einträge vom selben Tag sind unterscheidbar
+    (Datum · Hydration · Sterne).
+  - Vorteig-Editor: Bei Biga, Sauerteig und Pâte fermentée ist die
+    Flüssigkeit eingeklappt ("Flüssigkeit: Wasser – ändern").
+  - Code aufgeräumt (alte, ungenutzte Teile entfernt).
+
+Neu in 2.6.0:
+  - 🌾 Meine Mehle (Reiter "Backen", eingeklappt): eigene Mehle mit
+    Name, Hersteller, Sorte und Farbe. Kennwerte von der Packung –
+    alle freiwillig: W (Backstärke), Eiweiß, Wasseraufnahme, P/L,
+    Fallzahl. Dazu Vorrat, Preis und Mindesthaltbarkeit.
+  - "Was die App daraus ableitet": Gärzeit, die das Mehl verträgt,
+    passende Hydration, Verarbeitung (P/L) und Enzyme (Fallzahl).
+    Fehlt der W-Wert, schätzt die App ihn aus dem Eiweiß.
+  - Im Tagebuch je Mehl: Backtage, Ø-Bewertung und "Sweet Spot" der
+    Hydration (Backtage ab 4 ★).
+  - Auswählen: im Rezept-Editor (farbige Vorschläge, eigene Mehle
+    farbig hervorgehoben), im Vorteig, beim Backen unter
+    "⇄ Mehlsorte" und im Planer: "🌾 Mehl für diesen Backtag" –
+    Rezept-Mehl gegen eines deiner Mehle tauschen, nur für den Tag.
+  - Im Hintergrund: Mehl-Ampel und Hydrations-Vorschlag nutzen deine
+    Angaben; niedrige Fallzahl + lange Gare wird gewarnt.
+  - Vorrat: Beim Start eines Backvorgangs wird das Mehl abgezogen,
+    bei Abbruch vor dem Kneten wieder gutgeschrieben. Der Planer
+    warnt, wenn der Vorrat nicht reicht, und zeigt die Mehlkosten.
+  - Die App lässt sich nicht mehr zoomen (Doppeltippen/Zwei Finger).
+  - Abschaltbar: Einstellungen -> Funktionen -> "🌾 Meine Mehle".
+
+Diese Dateien hochladen (Sprung von 2.5.0 oder 2.6.0 auf 2.6.1):
+    index.html, app.js, calc.js, db.js, extras.js, migrate.js, sync.js,
+    styles.css, sw.js, supabase-setup.sql
+    tests/compat.html                            geändert
+    tests/fixtures/backup-format2-app2.5.json    NEU
+  Läuft online noch 2.4.0 oder älter: zusätzlich die Dateien aus den
+  Abschnitten darunter.
+
+Supabase (nur wenn du den Geräte-Sync nutzt): einmal das aktuelle
+supabase-setup.sql im SQL Editor ausführen (wie beim Update 2.1.0).
+Solange das fehlt, zeigt die App einen Hinweis und gleicht nur die
+Mehle nicht ab – alles andere läuft normal.
+
+Datenformat (Version 9): neue Datenart "Meine Mehle" (in der Sicherung
+"flours"). An Rezepten und Tagebuch ändert sich nichts. Alte
+Sicherungen funktionieren weiter (einfach ohne Mehle).
+
+
+Neu in 2.5.0 – Mehl-Ampel
+------------------------------------------------------------------
+
+Neu:
+  - 🚦 Mehl-Ampel: prüft, ob das Mehl zum Rezept passt –
+      Wasser (verträgt das Mehl so viel Hydration?),
+      Gärzeit (reicht die Backstärke W für die lange Führung, auch
+      im Vorteig wie der Biga?), Roggen ohne Sauerteig, sehr viel
+      Butter/Zucker/Ei.
+    🟢 passt · 🟡 bitte prüfen · 🔴 passt nicht gut – antippen zeigt
+    den Grund und einen Tipp.
+  - Wo: im Rezept-Editor (Schritt "Mehl & Wasser", ändert sich live
+    mit), auf der Rezeptseite und im Planer (dort nur bei Gelb/Rot).
+  - Steht der W-Wert im Mehlnamen (z. B. "Tipo 00 W 300"), rechnet die
+    App damit, sonst mit Richtwerten der Mehlsorte.
+  - Abschaltbar: Einstellungen -> Funktionen -> "🚦 Mehl-Ampel".
+
+Diese Dateien hochladen (Sprung von 2.4.0 auf 2.5.0):
+    app.js, extras.js, styles.css, sw.js
+  Läuft online noch 2.3.0 oder älter: zusätzlich die Dateien aus dem
+  Abschnitt 2.4.0 darunter.
+  In Supabase ist nichts zu tun. Das Datenformat bleibt bei Version 8.
+
+
+Neu in 2.4.0 – Vorteige wie der Hauptteig, Gärzeit & Hefe
+------------------------------------------------------------------
+
+Neu im Rezept-Editor (Schritt "Vorteig"):
+  - Mehlmischung im Vorteig: "+ mischen" neben der Mehlsorte, z. B.
+    Biga aus 80 % Tipo 00 + 20 % Vollkorn.
+  - Flüssigkeit im Vorteig: "Milch & Co." – Name frei wählbar (Bier,
+    Buttermilch, Joghurt …). Jetzt auch bei Biga, Sauerteig und Pâte
+    fermentée. Die Menge kommt aus der gleichnamigen Zutat des Rezepts.
+  - Quellstück: Schrot/Mehl · Saaten · Altbrot (Altbrot zählt wie
+    Saaten nicht zum Mehl, braucht meist 200–300 % Wasser).
+Neu beim Backen (🎨 Anpassen):
+  - Auch im Vorteig (z. B. Biga): "⇄ Mehlsorte" – eine Sorte
+    dazumischen oder "statt …" tauschen (gleiche Menge).
+  - Zutaten im Vorteig (Zucker, Butter … beim Panettone) lassen sich
+    ändern.
+  - Im Hauptteig: "＋ Zutat" (z. B. 20 g Honig) – nur für diesen Backtag.
+  - "Ins Rezept" / "Als Variante" übernimmt auch das.
+Neu im Planer:
+  - "🧪 Gärzeit & Hefe" (eingeklappt): Gärzeiten für diesen Backtag
+    ändern, die Hefe passt sich an (doppelte Zeit ≈ halbe Hefe).
+Neu im Rezept-Menü (⋯):
+  - "🔁 Umstellen: Hefe ⇄ Sauerteig" – legt eine Variante auf Sauerteig,
+    Lievito Madre oder Hefe an, mit Vorschau der Änderungen. Das
+    Original bleibt unverändert.
+  Beides lässt sich unter Einstellungen -> Funktionen abschalten.
+
+Diese Dateien hochladen (Sprung von 2.3.0 oder 2.2.0 auf 2.4.0):
+    app.js, calc.js, migrate.js, ki-import.js, styles.css, sw.js
+    tests/compat.html                            geändert
+    tests/fixtures/backup-format2-app2.3.json    NEU
+  Läuft online noch eine ältere Version als 2.2.0: zusätzlich die
+  Dateien aus den Abschnitten darunter.
+  In Supabase ist nichts zu tun.
+
+Datenformat (Version 8): Vorteige bekommen "Mehlmischung" und "Name der
+Flüssigkeit" – bisher immer eine Sorte und Milch, daher leer, keine
+Rückfragen. Alte Sicherungen funktionieren weiter.
+
+
+Neu in 2.3.0 – Tagebuch-Ansicht & Zurück-Taste
+  - Tagebuch-Eintrag antippen öffnet eine Ansicht zum Lesen (nicht
+    mehr gleich das Bearbeiten). Drei Reiter:
+      Übersicht   – Fotos, Noten, Hydration/Menge/Gesamtzeit im
+                    Vergleich zum Rezept, die größten Abweichungen,
+                    Notizen und "Nächstes Mal"
+      Zutaten     – alle Mengen, Abweichungen markiert ("statt …"),
+                    auf Wunsch nur die Änderungen
+      Backprozess – jeder Schritt mit Uhrzeit, Dauer und Abweichung;
+                    Antippen zeigt Notiz und Fotos des Schritts
+    Bearbeiten über den Stift oben rechts.
+  - Abweichungen ("+11 min", "−1 h 19") stehen immer rechts in einer
+    eigenen Spalte, als farbiges Kästchen.
+  - Tagebuch-Karten im Rezept sind schlanker (Foto, Datum, Sterne,
+    Kurzinfo).
+Behoben (Zurück-Taste am Handy):
+  - Reiterwechsel erzeugen keine Zurück-Schritte mehr.
+  - Nach dem Speichern führt Zurück nicht mehr in den Editor bzw.
+    das Formular zurück.
+  - Zurück schließt zuerst ein offenes Menü / Fenster.
+  - Im Rezept-Editor geht Zurück einen Schritt zurück; im
+    Teighände-Modus beendet Zurück den Modus.
+
+Diese Dateien hochladen (Sprung von 2.2.0 auf 2.3.0):
+    app.js, styles.css, sw.js
+  Läuft online noch eine ältere Version: zusätzlich die Dateien aus den
+  Abschnitten darunter.
+  In Supabase ist nichts zu tun. Das Datenformat bleibt bei Version 7.
+
+
+Neu in 2.2.0 – Prüfung mit komplexen Rezepten
+
+Behoben:
+  - Vorheizen "Zusammen fertig": Wird die Gare früher beendet, startet
+    der Ofen erst dann und bekommt seine volle Vorheizzeit.
+  - KI-Brücke: "3 gestr. TL" bleibt TL, "1 Glas" wird 1 Stk (mit
+    Hinweis) statt 1 g; Milchpulver wird nicht mehr als Milch gezählt.
+  - Dampfl: die Hefe wandert automatisch ins Dampfl (nicht doppelt).
+  - 🎨 Anpassen: Milch/Salz im Vorteig werden korrekt übernommen;
+    "Ziel-Hydration" und "+10 g Wasser" nur noch bei echtem Wasser.
+  - Kulturen: "↶ Zurück" trägt die automatische Fütterung wieder aus.
+  - Tagebuch: entfernte Schritt-Fotos verschwinden auch aus dem Ablauf.
+  - Weitere kleine Rechenfehler (Anstellgut + Milch, Wechsel zu Kuchen).
+Neu:
+  - Zutaten im Vorteig (z. B. Zucker, Butter, Eigelb im ersten
+    Panettone-Teig): Vorteig -> "+ Zutat in diesen Vorteig".
+  - Mehrstufiger Sauerteig: ab dem 2. Sauerteig "Anstellgut: Ganze
+    Stufe …" (Anfrisch-, Grund-, Vollsauer).
+  - Flüssigkeit im Vorteig auch "Gemischt" (z. B. Tangzhong mit Wasser
+    und Milch).
+  - Einlagen (Rosinen, Nüsse, Orangeat …) stehen am Ende der Zutaten
+    mit "zum Schluss unterarbeiten".
+  - KI-Import mit Stückzahl zeigt die Menge nach Stück.
+  - Teighände-Modus: Der große Weiter-Knopf bleibt immer sichtbar.
+  - Editor ohne untere Leiste (mehr Platz), Einstellungen ->
+    Funktionen eingeklappt und gruppiert, "wirksam …" statt "0 %".
+
+Diese Dateien hochladen (Sprung von 2.1.0 auf 2.2.0):
+    app.js, calc.js, migrate.js, ki-import.js, styles.css, sw.js
+    tests/compat.html                            geändert
+    tests/fixtures/backup-format2-app2.1.json    NEU
+  Läuft online noch eine ältere Version: zusätzlich die Dateien aus den
+  Abschnitten darunter (u. a. db.js, sync.js, supabase-setup.sql).
+  In Supabase ist diesmal nichts zu tun.
+
+Datenformat (Version 7): Vorteige bekommen "Milch-Anteil", "Zutaten"
+und "Stufe" – bisher gab es nichts davon, daher leer, keine Rückfragen.
+Alte Sicherungen funktionieren weiter.
+
+
+Neu in 2.1.0:
+  - Neue Vorteige und Vorstufen (Rezept-Editor -> "Vorteig"):
+    Dampfl/Hefestück, Pâte fermentée (mit Salz), Tangzhong/Kochstück
+    (1 : 5, 65 °C), Yudane/Brühstück (1 : 1, kochend), Quellstück (auf
+    Wunsch "aus Saaten" – zählt nicht zum Mehl). Je Vorteig wählbar:
+    Wasser oder Milch. Milch im Vorteig wird von der Milch im Rezept
+    abgezogen (unter "Salz, Hefe & Co." steht die GESAMTE Milch).
+  - KI-Brücke kennt die neuen Vorteige und meldet Schritte ohne Dauer
+    ("⚠️ Dauer fehlt" im Editor).
+  - 🫙 Meine Kulturen (Reiter "Backen", eingeklappt): Anstellgut,
+    Lievito Madre, LiCoLi, Hefewasser … mit Fütter-Rhythmus, Hinweis
+    wenn fällig, "✓ Gefüttert", Fütterungsprotokoll, Füttern-Rechner und
+    wiederkehrender Kalender-Erinnerung. Im Planer (Rezepte mit
+    Sauerteig/Madre): "Anstellgut vorher auffrischen?" fügt die Schritte
+    rechtzeitig davor ein und trägt die Fütterung danach ein.
+    Abschaltbar unter Einstellungen -> Funktionen.
+
+Diese Dateien hochladen (Sprung von 2.0.0 auf 2.1.0):
+    app.js            geändert
+    calc.js           geändert
+    db.js             geändert
+    migrate.js        geändert
+    sync.js           geändert
+    ki-import.js      geändert
+    styles.css        geändert
+    sw.js             geändert
+    supabase-setup.sql                           geändert (siehe unten)
+    tests/compat.html                            geändert
+    tests/fixtures/backup-format2-app2.0.json    NEU
+  Läuft online noch 1.9.x: zusätzlich die Dateien aus dem Abschnitt
+    2.0.0 (u. a. tests/fixtures/backup-format2-app1.9.json und
+    ki-antwort-milchbrot.txt).
+
+EINMALIG in Supabase (nur wenn du den Geräte-Sync nutzt):
+  Damit auch "Meine Kulturen" zwischen den Geräten abgeglichen werden:
+  Supabase -> SQL Editor -> New query -> den kompletten Inhalt der neuen
+  Datei supabase-setup.sql einfügen -> Run. Das Skript kann gefahrlos
+  mehrfach laufen; vorhandene Daten bleiben unverändert.
+  Vergisst du es, laufen Rezepte und Tagebuch trotzdem normal weiter –
+  die App zeigt in "Geräte-Sync" dann einen Hinweis.
+
+Datenformat (Version 6): Vorteige bekommen "Flüssigkeit" (bisher immer
+Wasser), "Salz" (0) und "Saaten" (nein) – eindeutig, keine Rückfragen.
+Neu in der Sicherungsdatei: "cultures" (ältere Sicherungen haben keine).
+Die Datenbank auf dem Handy wird beim ersten Start einmal erweitert.
+
+
+Neu in 2.0.0:
+  - Fehler behoben (KI-Brücke): Antworten mit deutschen Anführungs-
+    zeichen („…“) im Text wurden als "beschädigt" abgelehnt.
+  - Backen -> "Zuletzt": Antippen öffnet den Tagebuch-Eintrag (bzw. den
+    Backvorgang). Abgebrochene sind ausgeblendet ("+ 3 abgebrochene
+    anzeigen").
+  - Parallele Schritte: Im Editor bei jedem Schritt "Wann?" ->
+    Danach · Zusammen starten · Zusammen fertig. "Zusammen fertig" ist
+    ideal fürs Vorheizen während der Gare. Nebenher-Schritte stehen
+    eingerückt im Ablauf und halten "Weiter" nicht auf. Bestehende
+    Rezepte mit Vorheizen nach der Gare bekommen einmal den Tipp
+    "Vorheizen nebenher laufen lassen?".
+  - Während des Backens, eingeklappt unter dem Timer: "📝 Notieren" –
+    Temperaturen, Teiggefühl (zu fest · passt · zu weich · klebrig),
+    Notiz und Foto zum Schritt.
+  - "🎨 Anpassen" unter den Zutaten eines Schritts: Mengen ändern, Ziel-
+    Hydration, +10 g Wasser/Mehl, Mehl dazumischen, Salz/Hefe angleichen
+    – mit Hydration live. Abschaltbar unter Einstellungen -> Funktionen.
+  - Tagebuch: "⏱ Ablauf" (jeder Schritt geplant/tatsächlich, Abwei-
+    chungen farbig, Zeiten korrigierbar, Notizen, Fotos, Teiggefühl) und
+    "🧾 Zutaten dieses Backtags". Mit Änderungen: "Ins Rezept" oder
+    "Als Variante".
+  - Tagebuch -> "⇄ Vergleichen": zwei Backtage nebeneinander, nur die
+    Unterschiede; startet mit bestem gegen letzten Eintrag.
+  - Planer: "Letztes Mal angepasst – Übernehmen?" (nur für diesen
+    Backtag).
+
+Diese Dateien hochladen (Sprung von 1.9.0 auf 2.0.0):
+    app.js            geändert
+    calc.js           geändert
+    migrate.js        geändert
+    ki-import.js      geändert
+    styles.css        geändert
+    sw.js             geändert
+    tests/compat.html                            geändert
+    tests/fixtures/backup-format2-app1.9.json    NEU
+    tests/fixtures/ki-antwort-milchbrot.txt      NEU
+    README.md, ANLEITUNG*.txt                    (nur Anleitungen, optional)
+  Läuft online noch 1.8.x: zusätzlich extras.js und
+    tests/fixtures/backup-format2-app1.8.json hochladen.
+
+Datenformat (Version 5): Schritte bekommen das Feld "Wann" (bisherige
+parallele Schritte bleiben "Zusammen starten"), Tagebuch-Einträge das
+Feld "Backprotokoll" (bei alten Einträgen leer). Keine Rückfragen,
+Mengen und Zeiten bleiben unverändert. Alte Sicherungen funktionieren.
+Tipp: Liegt der Backvorgang zu einem alten Eintrag noch auf dem Handy,
+zeigt der Eintrag "Ablauf übernehmen".
+Bei mehreren Geräten: alle auf 2.0.0 bringen.
+
+
+Neu in 1.9.0:
+  - Zwei neue Rezept-Arten (unter "+ Rezept" mit eigenen Vorlagen):
+    🥐 FEINGEBÄCK – Croissants, Dänischer Plunder, Brioche, Hefezopf
+       - Milch, Ei und Butter unter "Salz, Hefe & Co." eintragen; die
+         App zeigt die "wirksame Flüssigkeit" (inkl. Milch/Ei/Butter).
+       - "🧈 Ziehfett zum Tourieren" (eingeklappt, optional): Butter zum
+         Einschlagen in % oder Gramm. Zählt zum Stückgewicht; die App
+         zeigt Grundteig, Ziehfett und die Größe der Butterplatte.
+       - Neue Schritt-Art "Tourieren": Beim ersten Tourieren erscheint
+         im Backvorgang das Ziehfett zum Abhaken.
+    🎂 KUCHEN & TORTEN – Marmorkuchen, Biskuitboden, Käsekuchen
+       - Zutaten wie im Originalrezept: g, ml, Stk, EL, TL, Pck, Prise,
+         aufgeteilt in Bestandteile (z. B. Mürbeteig + Quarkfüllung).
+       - Backform im Rezept (rund, eckig oder Stückzahl). Beim Rezept
+         und im Planer auf jede andere Form umrechnen, z. B. von Ø 26
+         auf Ø 20 cm (nach Fläche), auf 18 statt 12 Muffins oder per
+         Faktor (1,5×). Eier: "1½ Stk ≈ 78 g".
+       - "Als Standard" rechnet das Rezept dauerhaft auf die neue Form um.
+       - Planer, Erinnerungen, Teighände-Modus und Tagebuch (eigene
+         Teilnoten) funktionieren wie bei Pizza und Brot.
+  - KI-Brücke ("📷 Aus Bild, Link oder Text") erkennt jetzt auch Kuchen
+    und Croissants/Plunder mit Ziehfett.
+  - Abschaltbar: Einstellungen -> Funktionen -> "🥐 Feingebäck & Kuchen"
+    (blendet Vorlagen und Kategorien aus; vorhandene Rezepte bleiben).
+  - Drei neue Erfolge: Feinbäcker, Tourier-Meister, Konditor.
+
+Dateien für den Sprung von 1.8.1 auf 1.9.0:
+    app.js            geändert
+    calc.js           geändert
+    migrate.js        geändert
+    extras.js         geändert
+    ki-import.js      geändert
+    styles.css        geändert
+    sw.js             geändert
+    tests/compat.html                          geändert
+    tests/fixtures/backup-format2-app1.8.json  NEU
+    README.md, ANLEITUNG*.txt                  (nur Anleitungen, optional)
+  Läuft online noch eine Version vor 1.8.1: zusätzlich
+    tests/fixtures/backup-format2-app1.6.json hochladen (alle anderen
+    Dateien sind in der Liste oben schon enthalten).
+
+Datenformat (Version 4): Rezepte bekommen beim ersten Start automatisch
+die neuen, leeren Felder "Ziehfett", "Backform" und "Bestandteile",
+Tagebuch-Einträge das Feld "Form". Es gibt keine Rückfragen, Mengen
+bleiben unverändert. Alte Sicherungsdateien funktionieren weiter.
+Wichtig bei mehreren Geräten: Alle Geräte auf 1.9.0 bringen, bevor du
+dort Kuchen- oder Feingebäck-Rezepte bearbeitest.
+
+
+Frühere Updates (zur Info):
+
+Neu in 1.8.1 (Fehlerbehebung):
+  - Rezept-Editor, Schritt "Vorteig", Mengen in Gramm: Beim Sauerteig
+    und bei der Lievito Madre bedeuten "Mehl (frisch)" und "Wasser
+    (frisch)" jetzt die frisch zugegebene Menge – genau wie im Rezept.
+    Beispiel: 70 g Mehl + 70 g Wasser + 70 g Anstellgut = 210 g.
+    Vorher wurde das Mehl/Wasser im Anstellgut abgezogen.
+    Rezepte, die du mit Gramm-Eingabe beim Sauerteig angelegt hast, bitte
+    kurz öffnen und die Mengen im Schritt "Vorteig" prüfen.
+  - Ist 1.8.0 schon online, reichen diesmal: app.js und sw.js
+
+
+Neu in 1.8.0:
+  - "+ Rezept" -> "📷 Aus Bild, Link oder Text": Ein Rezept aus einem
+    Screenshot, Foto, Link oder Text (z. B. Videobeschreibung) übernehmen.
+    Die App erstellt einen Auftrag für eine KI deiner Wahl (ChatGPT,
+    Claude, Gemini, Copilot …). Du fügst die Antwort der KI wieder ein,
+    und das Rezept öffnet sich zum Prüfen im Editor. Kein Konto und kein
+    Schlüssel nötig, keine Kosten in der App.
+
+Neu in 1.7.0:
+  - Backen planen: "Menge für diesen Backtag" (z. B. 3 × 280 g) direkt
+    oben im Planer. Alle Mengen werden skaliert, Zeiten und
+    Temperaturen bleiben gleich. Das Rezept selbst bleibt unverändert.
+  - Backvorgang: "↶ Zurück" öffnet den zuletzt erledigten Schritt wieder.
+  - Backvorgang: Tippst du "Weiter", obwohl der Schritt noch läuft, fragt
+    die App nach (abschaltbar: Einstellungen -> Funktionen ->
+    "⏳ Vorzeitiges Weiter bestätigen").
+  - Backvorgang: Zutaten erscheinen nur bei Schritten, in denen gemischt
+    wird (Vorteig ansetzen, Hauptteig mischen …), und der Weiter-Knopf
+    steht direkt darunter.
+  - Wassertemperatur & Eis (optional, eingeklappt): im Rezept unter
+    "Mehl & Wasser", am Backtag beim Hauptteig-Mischen unter
+    "🌡️ Temperaturen & Wasser notieren", danach im Tagebuch.
+  - Mehl-Infos (Richtwerte) im Rezept-Editor unter "ⓘ Mehl-Infos".
+  - Erfolge: kurze Meldung beim Speichern eines Tagebuch-Eintrags,
+    Übersicht eingeklappt ganz unten in den Einstellungen.
+  - Fehler behoben: Der "Ablauf" im Backvorgang wurde verrutscht
+    dargestellt.
+
+NICHT nötig:
+    - config.js NICHT hochladen (bleibt, wie sie ist)
+    - In Supabase ist nichts zu tun (kein SQL)
+    - Ordner "rezepte" wird nie hochgeladen
+
+
+------------------------------------------------------------------
+SCHRITT 1 – Dateien bei GitHub hochladen
+------------------------------------------------------------------
+
+1. https://github.com öffnen und anmelden -> dein Repository "teigbuch".
+2. Oben rechts "Add file" -> "Upload files".
+3. Im Windows-Explorer den Ordner "teigbuch" öffnen und die Dateien aus
+   der Liste oben markieren (Strg + Klick), diesmal: app.js, calc.js,
+   migrate.js, ki-import.js, styles.css, sw.js.
+   -> Ins Browserfenster auf die Fläche ziehen.
+   Gleichnamige Dateien werden automatisch ersetzt.
+4. Unten "Commit changes" klicken.
+5. Dateien im Unterordner "tests": Im Repository zuerst in den Ordner
+   "tests" klicken, dann dort "Add file" -> "Upload files" -> compat.html
+   hineinziehen -> "Commit changes". Für die neue Datei im Ordner
+   "tests/fixtures" genauso: in "tests" -> "fixtures" wechseln und
+   "backup-format2-app2.1.json" hochladen.
+   (Alternativ: den ganzen Ordner "tests" auf einmal in das Upload-Feld
+   der Startseite ziehen – GitHub übernimmt die Unterordner.)
+
+Kontrolle: Auf der Repository-Startseite steht neben den Dateien
+"now" bzw. "vor x Minuten". Unter "Actions" läuft "pages build and
+deployment" (gelber Punkt) und wird nach 1–2 Minuten grün.
+
+
+------------------------------------------------------------------
+SCHRITT 2 – Prüfen, ob die neue Version online ist (optional)
+------------------------------------------------------------------
+
+Am PC im Browser öffnen:
+    https://mathiasschwab96-commits.github.io/teigbuch/tests/compat.html
+Oben muss stehen: "✔ Alle 220 Prüfungen bestanden".
+(Steht dort weniger, ist die neue Version noch nicht online – kurz
+warten und neu laden.)
+
+
+------------------------------------------------------------------
+SCHRITT 3 – Update aufs Handy holen
+------------------------------------------------------------------
+
+1. Teigbuch auf dem Handy öffnen (mit Internet).
+2. Ein paar Sekunden warten – die App lädt die neue Version im
+   Hintergrund und startet sich einmal kurz neu.
+3. Falls nicht: App komplett schließen (aus der App-Übersicht wischen)
+   und neu öffnen. Notfalls das zweimal.
+4. Kontrolle: Einstellungen -> ganz unten steht "Teigbuch 2.9.0".
+
+Gut zu wissen:
+  - Ein laufender Backvorgang bleibt beim Update erhalten.
+  - Hast du gerade ein Rezept im Editor offen, wartet die App mit dem
+    Neustart, bis du gespeichert oder abgebrochen hast.
+  - Andere Geräte und andere Nutzer bekommen das Update genauso beim
+    nächsten Öffnen der App.
+
+
+------------------------------------------------------------------
+ALLGEMEIN – So läuft jedes künftige Update
+------------------------------------------------------------------
+
+1. Ich nenne dir bei jedem Update:
+     - die neue Versionsnummer
+     - die Liste der geänderten bzw. neuen Dateien
+     - ob in Supabase etwas zu tun ist (fast nie)
+2. Du lädst genau diese Dateien hoch (Schritt 1) – config.js nie.
+3. Handy: App schließen und wieder öffnen (Schritt 3).
+
+Ändert jemand selbst etwas an den Dateien: In "sw.js" ganz oben die
+Versionsnummer erhöhen (z. B. 'teigbuch-v1.8.1' -> 'teigbuch-v1.8.2'),
+sonst merken die Geräte das Update nicht.
+
+
+------------------------------------------------------------------
+PROBLEME
+------------------------------------------------------------------
+
+Handy zeigt weiter die alte Version
+  -> App komplett schließen und neu öffnen, ggf. zweimal.
+  -> Immer noch alt? Chrome -> Einstellungen -> Website-Einstellungen
+     -> Alle Websites -> mathiasschwab96-commits.github.io -> NICHT
+     "Daten löschen" (dabei gingen nicht synchronisierte Daten verloren)!
+     Stattdessen 10 Minuten warten – GitHub braucht manchmal länger.
+
+Weiße Seite oder "Ups – da ist etwas schiefgelaufen"
+  -> Meist fehlt eine Datei (z. B. die neuen extras.js oder ki-import.js). Im Repository
+     prüfen, ob alle Dateien aus der Liste oben da sind, und fehlende
+     nachladen. Danach App schließen und neu öffnen.
+
+compat.html zeigt rote Prüfungen
+  -> Eine Datei ist alt oder fehlt (meist migrate.js, calc.js oder die
+     Datei im Ordner tests/fixtures). Nochmals hochladen.
+
+==================================================================
+

@@ -21,7 +21,7 @@ import * as KI from './ki-import.js';
 import * as CR from './crumb.js';
 
 const { calc, fmtG, fmtPct, fmtNum, fmtDur, fmtRel, fmtTime, fmtCountdown, planInfo, uid, num, PF_TYPES, STEP_KINDS, LOCATIONS, TEMPLATES } = C;
-const VERSION = '2.8.0';
+const VERSION = '2.9.0';
 const EXPORT_META = { schema: MG.SCHEMA, appVersion: VERSION };
 // Einheitlicher Weg für ALLE Daten von außen (Datei, QR, Sync): erst migrieren, dann bereinigen
 const { importRecipe, importLog } = MG;
@@ -61,7 +61,7 @@ const calcFor = (r, ov) => (isCake(r) ? C.calcCake(r, ov) : calc(r, ov));
 
 // ---------- Funktionen an/aus ----------
 const feat = (k) => S.settings.features?.[k] !== false;
-const FEATURES = ['tempComp', 'handsFree', 'confirmEarly', 'adjust', 'nightOpt', 'yeastFit', 'poke', 'crumb', 'pastry', 'cultures', 'myFlours', 'convert', 'flourAmp', 'qr'];
+const FEATURES = ['tempComp', 'handsFree', 'confirmEarly', 'adjust', 'qtyLate', 'nightOpt', 'yeastFit', 'poke', 'crumb', 'pastry', 'cultures', 'myFlours', 'convert', 'flourAmp', 'qr'];
 // Schritte eines Backvorgangs inkl. Temperatur-Ausgleich
 // (±-Verschiebungen per Knopf werden NACH dem Ausgleich addiert, damit +15 min auch +15 min bleiben)
 const effSteps = (s) => (feat('tempComp') ? C.compensateSteps(s.steps, { room: s.room, refRoom: S.settings.refRoom }) : s.steps)
@@ -455,6 +455,8 @@ function scaleInfo(r, c) {
 }
 // Wirksame Hydration (inkl. Milch, Ei …) nur zeigen, wenn sie sich spürbar von der Wasser-Hydration unterscheidet
 const showEff = (c) => num(c.totals?.hydEff) - num(c.totals?.hydration) > 0.5;
+// Kurzangabe für Teige mit Milch & Co. statt (fast) ohne Wasser: dann zählt die wirksame Flüssigkeit
+const hydTxt = (c) => (num(c.totals?.hydration) < 20 && showEff(c) ? `Flüssigkeit ${fmtPct(c.totals.hydEff)} wirksam` : `Hydration ${fmtPct(c.totals.hydration)}`);
 
 // ---------- Kuchen: Mengen umrechnen (Backform / Faktor) ----------
 const cakeScaleInit = (r) => (isCake(r) ? { cmode: C.panValid(r.pan) ? 'pan' : 'factor', pan: { ...r.pan }, factor: 1 } : {});
@@ -532,6 +534,8 @@ function cakeBlocks(c) {
 }
 
 function ingTable(title, sub, rows, cls = '') {
+  // „Wasser 0 g“ (Teig nur mit Milch & Co.) ist keine Zutat – in „🎨 Anpassen“ bleibt die Zeile zum Nachgießen
+  rows = rows.filter((x) => !(x.key === 'water' && x.type === 'water' && !(x.g > 0.05)));
   // Summe nur, wenn alle Zeilen in Gramm sind (Kuchen: EL, Stk … lassen sich nicht addieren)
   const allG = rows.length > 0 && rows.every((x) => Number.isFinite(x.g));
   const total = rows.reduce((s, x) => s + (x.g || 0), 0);
@@ -643,8 +647,22 @@ function waterTempResult(r) {
   return `Wasser mit <b>${fmtNum(t)} °C</b> verwenden${note}`;
 }
 
+// Schritte ohne Dauer (z. B. aus einem KI-Import, wenn das Rezept keine Zeit nennt): sichtbar machen und
+// für Handgriffe typische Zeiten auf Knopfdruck anbieten – Gärzeiten werden nie geraten.
+const TYPICAL_MIN = { prep: 10, autolyse: 30, mix: 15, fold: 30, shape: 15, laminate: 30, temper: 30, preheat: 45, cool: 60, assemble: 20 };
+function noDurCard(r) {
+  const z = (r.steps || []).filter((s) => !(num(s.durationMin) > 0));
+  if (!z.length) return '';
+  const fill = z.filter((s) => TYPICAL_MIN[s.kind]), rest = z.filter((s) => !TYPICAL_MIN[s.kind]);
+  return `<div class="hint-card warnc"><div>⏱ <b>${z.length === 1 ? '1 Schritt' : `${z.length} Schritte`} ohne Dauer:</b> ${z.map((s) => esc(s.name)).join(', ')}.<br>
+    <small>Der Zeitplan rechnet dort mit 0 min.${fill.length ? ` Typisch: ${fill.map((s) => `${esc(s.name)} ${fmtDur(TYPICAL_MIN[s.kind])}`).join(', ')}.` : ''}${rest.length ? ` ${rest.map((s) => esc(s.name)).join(', ')}: Zeit bitte selbst eintragen.` : ''}</small></div>
+    <div class="row gap wrap">${fill.length ? `<button class="btn sm primary" data-action="fillDur" data-id="${r.id}">Typische Zeiten einsetzen</button>` : ''}<a class="btn sm" href="#/edit/${r.id}" data-action="editAt" data-step="${flowStep(r)}">Im Editor ändern</a></div></div>`;
+}
 function recipeFlow(r, info) {
   if (!r.steps?.length) return `<div class="empty small"><p>Noch kein Ablauf hinterlegt.</p><a class="btn primary" href="#/edit/${r.id}" data-action="editAt" data-step="${flowStep(r)}">Ablauf anlegen</a></div>`;
+  return noDurCard(r) + recipeFlowBody(r, info);
+}
+function recipeFlowBody(r, info) {
   const loc = C.locationMinutes(r.steps);
   // Mengen in den Schritten passend zur oben eingestellten Menge
   const c = isCake(r) ? C.calcCake(r, cakeOv(S.scale)) : calc(r, { yield: S.scale.yield });
@@ -1569,9 +1587,9 @@ function vPlan(id) {
   <header class="top sub"><a class="icon-btn" href="#/r/${id}" aria-label="Zurück">${icon('back')}</a><div class="grow"><div class="eyebrow">Backen planen</div><h1 class="title sm">${esc(r.name)}</h1></div></header>
   <div class="pad">
     <div class="seg">
-      <button class="${P.mode === 'now' ? 'on' : ''}" data-action="planMode" data-v="now">Jetzt starten</button>
-      <button class="${P.mode === 'bake' ? 'on' : ''}" data-action="planMode" data-v="bake">Backen um …</button>
-      <button class="${P.mode === 'start' ? 'on' : ''}" data-action="planMode" data-v="start">Start um …</button>
+      <button class="${P.mode === 'now' ? 'on' : ''}" data-action="planMode" data-v="now">Jetzt</button>
+      <button class="${P.mode === 'bake' ? 'on' : ''}" data-action="planMode" data-v="bake" aria-label="Backzeit wählen">Backzeit</button>
+      <button class="${P.mode === 'start' ? 'on' : ''}" data-action="planMode" data-v="start" aria-label="Startzeit wählen">Startzeit</button>
     </div>
     <div class="big-result">
       <div class="br-k">Backen</div>
@@ -1610,6 +1628,7 @@ function vPlan(id) {
     ${yeastFitCard(r)}
     ${cake ? '' : flourAmp(X.flourCheck(planRecipe(r), { hydration: P.ov.hydration, steps: planDurSteps(r).map((s) => (P.adj?.[s.id] ? { ...s, durationMin: num(s.durationMin) + P.adj[s.id] } : s)) }), { quiet: true })}
     <h3 class="sec">Zeitplan</h3>
+    ${noDurCard(r)}
     <ol class="tl">${info.tl.map((s) => stepRow(s, fmtRel(s.start), r, C.isNight(s.start, S.settings.nightFrom, S.settings.nightTo) ? 'night' : '', '', q)).join('')}
       <li class="tl-i end"><div class="tl-dot">🎉</div><div class="tl-c"><div class="tl-h"><b>Fertig</b><span class="tl-when">${fmtRel(info.endAt)}</span></div></div></li>
     </ol>
@@ -1745,7 +1764,7 @@ function swapHint(from, to, hyd0, hydNow, F, btn) {
   const what = neu.length ? `${neu.join(', ')}${alt.length ? ` statt ${alt.join(', ')}` : ' dazu'}` : 'Neue Mehlanteile';
   const d = sw.d;
   if (Math.abs(d) < 1 && !neu.length && !alt.length) return ''; // nur Anteile leicht verschoben (z. B. +10 g Mehl)
-  if (Math.abs(d) < 1) return `<div class="hint-card small good"><div>💧 <b>${esc(what)}:</b> nimmt etwa gleich viel Wasser auf – die Hydration kann bleiben.</div></div>`;
+  if (Math.abs(d) < 1) return `<div class="hint-card small good"><div>💧 <b>${esc(what)}:</b> nimmt etwa gleich viel Wasser auf wie das bisherige Mehl.</div></div>`;
   const target = Math.round((hyd0 + d) * 2) / 2, done = Math.abs(hydNow - target) < 0.5;
   return `<div class="hint-card small ${done ? 'good' : ''}"><div>💧 <b>${esc(what)}:</b> nimmt ca. ${fmtNum(Math.abs(d), 1)} %-Punkte ${d < 0 ? 'weniger' : 'mehr'} Wasser auf.<br>
     <small>Für die gleiche Teigfestigkeit ca. <b>${fmtPct(target)}</b> statt ${fmtPct(hyd0)} (≈ ${fmtG(Math.round((Math.abs(d) / 100) * F))} ${d < 0 ? 'weniger' : 'mehr'} Wasser)${done ? ' – ist eingestellt ✓' : ''}. Richtwert – am Teiggefühl nachjustieren.</small></div>
@@ -1835,11 +1854,15 @@ const nextMain = (tl, i) => tl.find((x) => x.i > i && !x.doneAt && !isSide(x));
 const curStep = (tl) => tl.find((x) => !x.doneAt && !isSide(x)) || tl.find((x) => !x.doneAt);
 
 function sessionEvents(s, now) {
-  const tl = C.timeline(s.recipeId ? effSteps(s) : s.steps, s.startAt, now);
+  const steps = s.recipeId ? effSteps(s) : s.steps;
+  const tl = C.timeline(steps, s.startAt, now);
+  // Schritte, deren Beginn noch von „jetzt“ abhängt (ein Schritt davor ist überfällig), wandern mit der Uhr –
+  // ihre Termine stehen noch nicht fest und würden sonst jede Minute neu klingeln
+  const tlLater = C.timeline(steps, s.startAt, now + 120000);
   const ev = [];
   const m = (x) => Math.round(x / 60000);
   tl.forEach((st, i) => {
-    if (st.doneAt) return;
+    if (st.doneAt || tlLater[i].start !== st.start) return;
     if (i === 0 && !(s.createdAt && st.start <= s.createdAt + 60000)) ev.push({ key: `${s.id}:s0:${m(st.start)}`, at: st.start, title: `Los geht's: ${st.name}`, body: s.recipeName });
     if (isSide(st)) {
       const main = tl.slice(0, i).reverse().find((x) => !isSide(x));
@@ -1854,6 +1877,8 @@ function sessionEvents(s, now) {
       }
     }
     const next = nextMain(tl, i);
+    // Schritt ohne Dauer (z. B. „Mit Ei bestreichen“): kein Wecker – du tippst einfach weiter
+    if (st.end - st.start < 60000 && next) return;
     ev.push({ key: `${s.id}:e${i}:${m(st.end)}`, at: st.end,
       title: next ? `⏰ Jetzt: ${next.name}` : `🎉 ${s.recipeName} ist fertig!`,
       body: next ? `„${st.name}“ ist abgeschlossen · ${s.recipeName}` : 'Trag dein Ergebnis ins Tagebuch ein.' });
@@ -1934,6 +1959,7 @@ function vSession(sid) {
       <div class="progress"><i data-prog="${cur.start},${cur.end}"></i></div>
       ${compNote(cur)}
       ${rep}
+      ${lateCard(s, cur, now)}
       ${cur.notes ? `<div class="ht-notes">${noteHtml(cur.notes, sq.ing(cur), sq.factor)}</div>` : ''}
       ${sideSteps(s, tl, cur, now)}
       <div class="ht-tools">
@@ -1958,6 +1984,7 @@ function vSession(sid) {
   <div class="pad">
     ${s.status === 'active' ? notifCard() : ''}
     ${heroHtml}
+    ${qtyCard(s)}
     ${goHtml}
     <div class="result-grid">
       <div><small>🔥 Backen</small><b>${fmtRel(info.bakeAt)}</b></div>
@@ -1971,14 +1998,17 @@ function vSession(sid) {
         isRun && x.i !== cur?.i ? `<button class="icon-btn tl-done" data-action="stepDone" data-id="${s.id}" data-i="${x.i}" aria-label="Erledigt">${icon('check')}</button>` : '', sq);
     }).join('')}</ol>
     <details class="card"><summary>Alle Zutaten <small class="muted">${s.calc.kind === 'cake' ? `${esc(C.panLabel(s.calc.pan) || `${fmtNum(s.calc.factor, 2)}× Rezept`)} · ≈ ${fmtG(s.calc.total)}`
-      : `${s.calc.mode === 'flour' ? fmtG(s.calc.F) + ' Mehl' : `${fmtNum(s.calc.count, 0)} × ${fmtNum(s.calc.pieceWeight, 0)} g`} · ${fmtPct(s.calc.totals.hydration)}`}</small></summary>${ingredientBlocks(sessCalc(s), s.yeastType, true)}</details>
+      : `${s.calc.mode === 'flour' ? fmtG(s.calc.F) + ' Mehl' : `${fmtNum(s.calc.count, 0)} × ${fmtNum(s.calc.pieceWeight, 0)} g`} · ${hydTxt(sessCalc(s))}`}</small></summary>${ingredientBlocks(sessCalc(s), s.yeastType, true)}</details>
   </div>`;
   return { html };
 }
 
-async function finishStep(s, i, hands) {
+async function finishStep(s, i, hands, at = Date.now()) {
   if (s.steps[i].doneAt) return render();
-  s.steps[i].doneAt = Date.now();
+  const tl0 = planInfo(effSteps(s), s.startAt, at).tl, me = tl0.find((x) => x.i === i);
+  s.steps[i].doneAt = at;
+  // Nebenher-Schritte VOR diesem Hauptschritt (z. B. Ofen vorheizen vor „Backen“) sind damit auch erledigt
+  if (me && !isSide(me)) tl0.filter((x) => isSide(x) && !x.doneAt && x.i < i && x.start <= at).forEach((x) => { s.steps[x.i].doneAt = Math.min(at, Math.max(x.start, x.end)); });
   await saveSession(s);
   // „Anstellgut auffrischen“ erledigt → Fütterung bei der Kultur eintragen
   const cult = s.steps[i].cultureId && cultById(s.steps[i].cultureId);
@@ -1995,6 +2025,79 @@ async function finishStep(s, i, hands) {
   render();
 }
 const hasDone = (s) => s.steps.some((x) => x.doneAt);
+// ⏰ Schritt lange überfällig – meist wurde nur vergessen, „Weiter“ zu tippen: rückwirkend erledigen, der Plan läuft ab dann weiter
+const LATE_MIN = 15;
+function lateCard(s, cur, now) {
+  if (!cur || cur.end > now - LATE_MIN * 60000) return '';
+  const late = Math.round((now - cur.end) / 60000), a = `data-id="${s.id}" data-i="${cur.i}"`;
+  return `<div class="late-card"><div>⏰ <b>Seit ${fmtDur(late)} überfällig.</b> Schon weitergemacht und nur vergessen zu tippen?</div>
+    <button class="btn sm primary" data-action="stepDoneAt" ${a} data-at="${cur.end}">✓ War um ${fmtTime(cur.end)} fertig</button>
+    <label class="late-t"><span>oder um</span><input class="in" type="time" data-change="stepDoneAtTime" ${a} aria-label="Uhrzeit, zu der der Schritt fertig war"></label>
+    <small class="muted">Die folgenden Schritte rechnen dann ab dieser Uhrzeit.</small></div>`;
+}
+
+// ---------- ⚖️ Menge vor dem ersten Schritt noch ändern (z. B. 8 → 6 Pizzen) ----------
+// Rechnet den Backtag aus dem beim Start gemerkten Rezept-Stand (s.rp, inkl. Planer-Änderungen) neu.
+// Ältere Backvorgänge ohne s.rp: nur, wenn das aktuelle Rezept exakt die gespeicherten Mengen ergibt.
+function qtyBase(s) {
+  if (!feat('qtyLate') || s.status !== 'active' || hasDone(s) || s.calc?.kind === 'cake' || !s.ov?.yield) return null;
+  if (s.rp) return s.rp;
+  const r = byId(s.recipeId);
+  if (!r || isCake(r)) return null;
+  try {
+    const c = calc(r, s.ov);
+    return Math.abs(c.D - s.calc.D) < 0.5 && Math.abs(c.F - s.calc.F) < 0.5 && Math.abs(c.totals.yeast - s.calc.totals.yeast) < 0.05 ? r : null;
+  } catch { return null; }
+}
+// „🎨 Anpassen“-Mengen im gleichen Verhältnis mitnehmen
+function scaleAdjust(adj, f) {
+  Object.values(adj || {}).forEach((o) => Object.keys(o || {}).forEach((k) => {
+    if (k === '_t') return;
+    if (Array.isArray(o[k])) o[k].forEach((x) => { if (x && Number.isFinite(Number(x.g))) x.g = Math.round(num(x.g) * f * 10) / 10; });
+    else if (o[k] !== '' && o[k] !== null && Number.isFinite(Number(o[k]))) o[k] = Math.round(num(o[k]) * f * 10) / 10;
+  }));
+}
+async function applyQty(s, y) {
+  const rp = qtyBase(s);
+  if (!rp) return render();
+  const ov = { ...s.ov, yield: y };
+  let c;
+  try { c = calc(rp, ov); } catch { c = null; }
+  if (!c || !(c.F > 0) || !(c.D > 0)) { toast('Bitte eine Menge über 0 eingeben'); return render(); }
+  const f = c.F / s.calc.F;
+  if (s.adjust) scaleAdjust(s.adjust, f);
+  // 🌾 Vorrat: Differenz nachbuchen
+  if (stockOn() && s.flourUse?.length) {
+    const need = new Map(X.flourNeeds(c).map((x) => [x.f.id, Math.round(x.g)]));
+    for (const u of s.flourUse) {
+      const g = need.get(u.id) ?? 0, fl = flourById(u.id);
+      if (fl && g !== u.g) { fl.stock = Math.max(0, num(fl.stock) - (g - u.g)); await saveFlour(fl); }
+      u.g = g;
+    }
+  }
+  s.rp ||= structuredClone(rp);
+  s.ov = ov; s.calc = c;
+  await saveSession(s);
+  render();
+}
+function qtyCard(s) {
+  if (!qtyBase(s)) return '';
+  const c = s.calc, flour = c.mode === 'flour', a = `data-id="${s.id}"`;
+  const now = flour ? `${fmtG(c.F)} Mehl` : `${fmtNum(c.count, 0)} × ${fmtNum(c.pieceWeight, 0)} g`;
+  if (S.qtyOpen !== s.id) {
+    return `<button class="qty-line" data-action="qtyOpen" ${a}><span>⚖️ Menge <b>${now}</b> <small class="muted">· Teig ${fmtG(c.D)}</small></span><span class="qty-edit">ändern</span></button>`;
+  }
+  const ctl = flour
+    ? `<label class="qty-f"><span>Mehl gesamt</span><span class="unit-in w110"><input class="in" inputmode="decimal" data-change="qtyFlour" ${a} value="${fmtIn(c.F, 0)}" aria-label="Mehl gesamt"><span class="u">g</span></span></label>`
+    : `<div class="qty-ctl"><button class="icon-btn tonal" data-action="qtyStep" ${a} data-d="-1" aria-label="weniger" ${c.count <= 1 ? 'disabled' : ''}>−</button>
+        <input class="in qty-n" inputmode="numeric" data-change="qtyCount" ${a} value="${fmtIn(c.count, 0)}" aria-label="Anzahl">
+        <button class="icon-btn tonal" data-action="qtyStep" ${a} data-d="1" aria-label="mehr">+</button>
+        <span class="muted">×</span>
+        <span class="unit-in w90"><input class="in" inputmode="decimal" data-change="qtyWeight" ${a} value="${fmtIn(c.pieceWeight, 0)}" aria-label="Gewicht pro Stück"><span class="u">g</span></span></div>`;
+  return `<section class="card qty-card"><div class="card-h"><b>⚖️ Menge für diesen Backtag</b><button class="btn sm ghost" data-action="qtyOpen" ${a}>Fertig</button></div>
+    ${ctl}
+    <div class="adj-info">Teig gesamt <b>${fmtG(c.D)}</b> · Mehl ${fmtG(c.F)} · ${fmtPct(c.totals.hydration)}<br>Alle Zutaten werden neu berechnet${s.adjust && Object.keys(s.adjust).length ? ' – deine Anpassungen im gleichen Verhältnis' : ''}. Zeiten bleiben gleich. Geht nur, solange noch kein Schritt erledigt ist.</div></section>`;
+}
 const stageOfStep = (s, st) => stageOfStepIn(s.calc?.kind === 'cake', s.steps, st);
 const rowVal = (x) => (x.type === 'cake' ? num(x.v) : num(x.g));
 function stepIngredients(s, st) {
@@ -2152,7 +2255,26 @@ function setStageHyd(s, st, T) {
   const next = w.g + ((T / 100) * c.F - c.totals.water);
   if (next < 0) { toast('Dafür müsste Wasser wieder raus – gib lieber Mehl dazu.', 4000); render(); return; }
   adjSet(s, st, 'water', Math.round(next * 10) / 10);
-  toast(`Wasser in diesem Schritt: ${fmtG(next)}`);
+  toast(`Wasser ${st === 'main' ? 'im Hauptteig' : 'in diesem Schritt'}: ${fmtG(next)}`);
+}
+// Hydration eines Vorteigs (Flüssigkeit inkl. Anstellgut / Mehl inkl. Anstellgut)
+const pfHyd = (p) => (p && p.flour > 0 ? (p.water / p.flour) * 100 : 0);
+// Wasser eines Vorteigs so einstellen, dass der Vorteig die Hydration T hat
+function setPfHyd(s, st, T) {
+  const c = sessCalc(s), p = c.pfs.find((x) => x.id === st);
+  if (!p || !(T > 0) || !(p.flour > 0)) return;
+  const next = p.freshWater + ((T / 100) * p.flour - p.water);
+  if (next < 0) { toast('Dafür müsste Wasser wieder raus – gib lieber Mehl dazu.', 4000); render(); return; }
+  adjSet(s, st, 'water', Math.round(next * 10) / 10);
+  toast(`💧 ${p.pf.name || 'Vorteig'}: ${fmtG(next)} Wasser · ${fmtPct(T)}`);
+}
+// Ist eine Stufe schon angesetzt/geknetet? (dann lässt sich ihr Wasser nicht mehr ändern)
+const stageMixed = (s, st) => s.steps.some((x) => x.doneAt && MIX_KINDS.has(x.kind) && stageOfStep(s, x) === st);
+// Wo lässt sich die Gesamt-Hydration noch ausgleichen? Bevorzugt im Hauptteig, sonst in dieser Stufe.
+function totalFixStage(s, c, st) {
+  const hasW = (x) => (stageRows(c, x, s.yeastType)?.rows || []).some((r) => r.key === 'water' && r.type === 'water');
+  if (!stageMixed(s, 'main') && hasW('main')) return 'main';
+  return hasW(st) && !stageMixed(s, st) ? st : null;
 }
 // Nebenher-Zeile im Backvorgang (z. B. Ofen vorheizen während der Stückgare)
 function sideSteps(s, tl, cur, now) {
@@ -2171,26 +2293,58 @@ function adjBox(s, stg, bare = false) {
   const realWater = rows.some((r) => r.key === 'water' && r.type === 'water');
   const field = (r) => `<span class="unit-in w90"><input class="in" inputmode="decimal" data-change="adj" data-id="${s.id}" data-st="${esc(st)}" data-k="${r.key}" value="${cake ? fmtIn(r.v, 2) : fmtIn(r.g, r.g < 20 ? 1 : 0)}" aria-label="${esc(r.name)}"><span class="u">${cake ? esc(r.unit) : 'g'}</span></span>`;
   const pct = (a, F) => (F > 0 ? (a / F) * 100 : 0);
-  let info = '', align = false;
-  if (cake) info = `Zutaten ≈ ${fmtG(c0.total)} → <b>${fmtG(c.total)}</b>`;
+  // Übersicht oben: Vorteig-Hydration (bei Vorteigen), Gesamt-Hydration, Salz/Hefe, Teigmenge – jeweils mit Rezeptwert
+  // Darunter „Ausgleichen“: Knöpfe, die eine Abweichung wieder auf den Rezeptwert bringen.
+  let sum = '', fixes = [];
+  const was = (now, before, fmt, tol) => (Math.abs(now - before) > tol ? `<b>${fmt(now)}</b> <small class="muted">statt ${fmt(before)}</small>` : fmt(now));
+  const line = (label, v, cls = '') => `<div class="adj-k ${cls}"><span>${label}</span><span>${v}</span></div>`;
+  const btn = (act, attrs, label, sub) => `<button class="adj-fix" data-action="${act}" ${a(attrs)}><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
+  const a = (attrs) => `data-id="${s.id}" data-st="${esc(st)}" ${attrs}`;
+  if (cake) sum = line('Zutaten', was(c.total, c0.total, fmtG, 0.5));
   else {
     const t = c.totals, t0 = c0.totals, sP = pct(t.salt, c.F), sP0 = pct(t0.salt, c0.F), yP = pct(t.yeast, c.F), yP0 = pct(t0.yeast, c0.F);
-    const hChg = Math.abs(t.hydration - t0.hydration) > 0.05, dChg = Math.abs(c.D - c0.D) > 0.5;
-    const parts = [hChg ? `Hydration ${fmtPct(t0.hydration)} → <b>${fmtPct(t.hydration)}</b>` : `Hydration ${fmtPct(t.hydration)}`];
-    if (showEff(c)) parts.push(`wirksam ${fmtPct(t.hydEff)}`);
-    if (Math.abs(sP - sP0) > 0.02) parts.push(`Salz ${fmtPct(sP0)} → ${fmtPct(sP)}`);
-    if (t0.yeast > 0 && Math.abs(yP - yP0) > 0.005) parts.push(`Hefe ${fmtPct(yP0)} → ${fmtPct(yP)}`);
-    parts.push(c.mode === 'flour' ? (dChg ? `Teig ${fmtG(c0.D)} → <b>${fmtG(c.D)}</b>` : `Teig ${fmtG(c.D)}`)
-      : `${fmtNum(c.count, 0)} × ${dChg ? `<b>${fmtNum(c.pieceWeight, 0)} g</b> statt ${fmtNum(c0.pieceWeight, 0)} g` : `${fmtNum(c.pieceWeight, 0)} g`}`);
-    info = parts.join(' · ');
-    align = st === 'main' && (Math.abs(sP - sP0) > 0.02 || (c.main.yeast > 0 && Math.abs(yP - yP0) > 0.005));
+    const p = c.pfs.find((x) => x.id === st), p0 = c0.pfs.find((x) => x.id === st);
+    const hP = pfHyd(p), hP0 = pfHyd(p0), pfOff = p && !p.seeds && Math.abs(hP - hP0) > 0.3;
+    // Neues Mehl nimmt mehr/weniger Wasser auf → Ziel = Rezept-Hydration + Mehrbedarf (wie im Hinweis darunter)
+    const sw = s.category === 'fine' ? null : X.waterShift(c0.totals.flours, c.totals.flours);
+    const tgt = sw && Math.abs(sw.d) >= 1 ? Math.round((t0.hydration + sw.d) * 2) / 2 : t0.hydration;
+    const totOff = Math.abs(t.hydration - tgt) > 0.3;
+    const sOff = Math.abs(sP - sP0) > 0.02, yOff = t0.yeast > 0 && Math.abs(yP - yP0) > 0.005;
+    if (p && !p.seeds) sum += line(`${esc(p.pf.name || 'Vorteig')} <small class="muted">Hydration</small>`, was(hP, hP0, fmtPct, 0.3), pfOff ? 'off' : '');
+    // Teige nur mit Milch & Co. (kein Wasser im Rezept): die wirksame Flüssigkeit ist die aussagekräftige Zahl
+    if (t0.water < 0.5 && showEff(c)) sum += line(`Teig gesamt <small class="muted">Flüssigkeit wirksam</small>`, `${was(t.hydEff, t0.hydEff, fmtPct, 0.3)}${t.water >= 0.5 ? ` <small class="muted">· Wasser ${fmtPct(t.hydration)}</small>` : ''}`, totOff ? 'off' : '');
+    else sum += line(`Teig gesamt <small class="muted">Hydration</small>`, `${was(t.hydration, t0.hydration, fmtPct, 0.3)}${showEff(c) ? ` <small class="muted">· wirksam ${fmtPct(t.hydEff)}</small>` : ''}`, totOff ? 'off' : '');
+    if (sOff || yOff) sum += line('Salz · Hefe', `${sOff ? `${fmtPct(sP)} <small class="muted">statt ${fmtPct(sP0)}</small>` : fmtPct(sP)}${t0.yeast > 0 ? ` · ${yOff ? `${fmtPct(yP)} <small class="muted">statt ${fmtPct(yP0)}</small>` : fmtPct(yP)}` : ''}`, 'off');
+    const dChg = Math.abs(c.D - c0.D) > 0.5;
+    // Mehr Teig → wie viele Teiglinge in der geplanten Größe gingen sich aus?
+    const nAlt = c0.pieceWeight > 0 ? Math.round(c.D / c0.pieceWeight) : 0;
+    const alt = c.mode !== 'flour' && dChg && nAlt >= 1 && nAlt !== Math.round(c.count) ? `<br><small class="muted">oder ${nAlt} × ${fmtNum(c.D / nAlt, 0)} g</small>` : '';
+    sum += line('Teig', c.mode === 'flour' ? was(c.D, c0.D, fmtG, 0.5)
+      : `${fmtG(c.D)} · ${fmtNum(c.count, 0)} × ${dChg ? `<b>${fmtNum(c.pieceWeight, 0)} g</b> <small class="muted">statt ${fmtNum(c0.pieceWeight, 0)} g</small>` : `${fmtNum(c.pieceWeight, 0)} g`}${alt}`);
+    // Ausgleichen
+    if (pfOff && realWater && !stageMixed(s, st)) {
+      const w = p.freshWater + ((hP0 / 100) * p.flour - p.water);
+      if (w >= 0) fixes.push(btn('adjFix', `data-k="pf" data-v="${Math.round(hP0 * 10) / 10}"`, `💧 ${esc(p.pf.name || 'Vorteig')} wieder ${fmtPct(hP0)}`, `Wasser ${fmtG(w)} (${w >= p.freshWater ? '+' : '−'}${fmtG(Math.abs(w - p.freshWater))})`));
+    }
+    const fst = totOff ? totalFixStage(s, c, st) : null;
+    if (fst) {
+      const need = (tgt / 100) * c.F - t.water;
+      // Wird zuerst der Vorteig ausgeglichen, bleibt im Hauptteig weniger zu tun
+      const pfW = fixes.length && pfOff ? (hP0 / 100) * p.flour - p.water : 0, rest = need - pfW;
+      const wRow = (stageRows(c, fst, s.yeastType)?.rows || []).find((r) => r.key === 'water' && r.type === 'water');
+      const sg = (v) => `${v > 0 ? '+' : '−'}${fmtG(Math.abs(v))}`;
+      if (wRow && Math.abs(need) > 0.5 && wRow.g + need >= 0) fixes.push(btn('adjFix', `data-k="total" data-fst="${esc(fst)}" data-v="${tgt}"`,
+        `💧 Gesamt ${Math.abs(tgt - t0.hydration) > 0.05 ? 'auf' : 'wieder'} ${fmtPct(tgt)}${Math.abs(tgt - t0.hydration) > 0.05 ? ' <small>(Rezept + Mehrbedarf des Mehls)</small>' : ''}`,
+        `${fst === 'main' && st !== 'main' ? 'im Hauptteig ' : ''}${sg(need)} Wasser${pfW && fst !== st && Math.abs(rest) > 0.5 ? ` · nach dem ${esc(p.pf.name || 'Vorteig')}-Ausgleich nur ${sg(rest)}` : ''}`));
+    }
+    if ((sOff || yOff) && !stageMixed(s, 'main')) fixes.push(btn('adjAlign', '', `🧂 ${sOff && yOff ? 'Salz und Hefe' : sOff ? 'Salz' : 'Hefe'} angleichen`,
+      [sOff && `Salz wieder ${fmtPct(sP0)}${st !== 'main' ? ' (im Hauptteig)' : ''}`, yOff && `Hefe wieder ${fmtPct(yP0)}`].filter(Boolean).join(' · ') + ' vom Mehl'));
   }
   const hasWater = realWater;
   // Mehl dazumischen / tauschen (Hauptteig und Vorteige mit Mehl) und Zutat dazu (Hauptteig) – erst auf Knopfdruck aufklappen
   const flourRows = rows.filter((r) => r.type === 'flour');
   const canFlour = !cake && (st === 'main' || flourRows.length > 0), canItem = !cake && st === 'main';
   const addMode = S.adjAdd?.key === key ? S.adjAdd.mode : '';
-  const a = (attrs) => `data-id="${s.id}" data-st="${esc(st)}" ${attrs}`;
   const myPick = feat('myFlours') ? S.flours.filter((m) => m.name) : [];
   const addForm = addMode === 'flour' ? `${myPick.length ? `<div class="chips">${myPick.map((m) => `<button class="chip mine" style="--fc:${fColor(m)}" data-action="adjPickFlour" data-v="${esc(m.name)}">${fDot(m)} ${esc(m.name)}</button>`).join('')}</div>` : ''}
       <div class="row gap line adj-add"><input class="in grow adj-n" list="adj-flours" placeholder="Mehlsorte" aria-label="Mehlsorte">
@@ -2209,17 +2363,24 @@ function adjBox(s, stg, bare = false) {
     canFlour && `<button class="chip ${addMode === 'flour' ? 'on' : ''}" data-action="adjAddOpen" ${a('data-m="flour"')}>⇄ Mehlsorte</button>`,
     canItem && `<button class="chip ${addMode === 'item' ? 'on' : ''}" data-action="adjAddOpen" ${a('data-m="item"')}>＋ Zutat</button>`,
   ].filter(Boolean);
-  const inner = `${rows.map((r) => `<div class="adj-row ${r.chg ? 'chg' : ''}"><span>${r.type === 'flour' && myF(r.name) ? fDot(myF(r.name)) : ''}${esc(r.name)}</span>${field(r)}</div>`).join('')}
-    ${hasWater ? `<div class="adj-row"><span>Ziel-Hydration <small class="muted">gesamt</small></span><span class="unit-in w90"><input class="in" inputmode="decimal" data-change="adjHyd" data-id="${s.id}" data-st="${esc(st)}" value="${fmtIn(c.totals.hydration, 1)}" aria-label="Ziel-Hydration"><span class="u">%</span></span></div>` : ''}
+  // Ziel-Hydration: im Vorteig für den Vorteig, im Hauptteig für den ganzen Teig
+  const pNow = !cake && c.pfs.find((x) => x.id === st && !x.seeds);
+  const target = !hasWater || (!cake && c0.totals.water < 0.5) ? '' : pNow
+    ? `<div class="adj-row"><span>Ziel-Hydration <small class="muted">${esc(pNow.pf.name || 'Vorteig')}</small></span><span class="unit-in w90"><input class="in" inputmode="decimal" data-change="adjHyd" ${a('data-k="pf"')} value="${fmtIn(pfHyd(pNow), 1)}" aria-label="Ziel-Hydration ${esc(pNow.pf.name || 'Vorteig')}"><span class="u">%</span></span></div>`
+    : `<div class="adj-row"><span>Ziel-Hydration <small class="muted">ganzer Teig</small></span><span class="unit-in w90"><input class="in" inputmode="decimal" data-change="adjHyd" ${a('')} value="${fmtIn(c.totals.hydration, 1)}" aria-label="Ziel-Hydration ganzer Teig"><span class="u">%</span></span></div>`;
+  // Hinweis „neues Mehl nimmt mehr/weniger Wasser auf“ – der Knopf dazu steckt in „Ausgleichen“ (Gesamt auf …)
+  const swap = cake || s.category === 'fine' ? '' : swapHint(c0.totals.flours, c.totals.flours, c0.totals.hydration, c.totals.hydration, c.F, null);
+  const inner = `${sum ? `<div class="adj-sum">${sum}</div>` : ''}
+    ${swap}
+    ${fixes.length ? `<div class="adj-fixes"><div class="adj-fixes-h">Ausgleichen</div>${fixes.join('')}</div>` : ''}
+    ${rows.map((r) => `<div class="adj-row ${r.chg ? 'chg' : ''}"><span>${r.type === 'flour' && myF(r.name) ? fDot(myF(r.name)) : ''}${esc(r.name)}${r.chg && r.hint ? ` <small class="muted">${esc(r.hint)}</small>` : ''}</span>${field(r)}</div>`).join('')}
+    ${target}
     ${chips.length ? `<div class="chips">${chips.join('')}</div>` : ''}
     ${addForm}
-    ${cake || s.category === 'fine' ? '' : swapHint(c0.totals.flours, c.totals.flours, c0.totals.hydration, c.totals.hydration, c.F,
-      hasWater ? (v) => `<button class="btn sm primary" data-action="adjHydSet" data-id="${s.id}" data-st="${esc(st)}" data-v="${v}">Wasser anpassen</button>` : null)}
     ${cake ? `<div class="row gap line"><input class="in grow" id="adj-in" placeholder="Zutat dazu …"><input class="in w70" id="adj-iv" inputmode="decimal" placeholder="0"><select class="in w80" id="adj-iu">${C.UNITS.map((u) => `<option>${u}</option>`).join('')}</select><button class="icon-btn tonal" data-action="adjAddItem" data-id="${s.id}" data-st="${esc(st)}" aria-label="Zutat hinzufügen">${icon('plus')}</button></div>` : ''}
-    <div class="adj-info">${info}</div>
-    ${align || changed ? `<div class="row gap wrap">${align ? `<button class="btn sm" data-action="adjAlign" data-id="${s.id}">Salz/Hefe angleichen</button>` : ''}${changed ? `<button class="btn sm ghost" data-action="adjReset" data-id="${s.id}" data-st="${esc(st)}">↶ Rezeptmengen</button>` : ''}</div>` : ''}`;
+    ${changed ? `<button class="btn sm ghost" data-action="adjReset" ${a('')}>↶ Alles in diesem Schritt wie geplant</button>` : ''}`;
   // bare: als Reiter im Backvorgang (ohne Aufklapp-Zeile)
-  if (bare) return `<div class="adj adj-bare" data-adj="${esc(key)}">${changed ? `<div class="adj-now muted small">${cake ? 'angepasst' : `jetzt ${fmtPct(c.totals.hydration)}`}</div>` : ''}${inner}</div>`;
+  if (bare) return `<div class="adj adj-bare" data-adj="${esc(key)}">${inner}</div>`;
   return `<details class="adj" data-adj="${esc(key)}" ${S.adjOpen === key ? 'open' : ''}>
     <summary>🎨 Anpassen${changed ? ` <small class="muted">· ${cake ? 'angepasst' : `jetzt ${fmtPct(c.totals.hydration)}`}</small>` : ''}</summary>
     ${inner}
@@ -2257,7 +2418,7 @@ function vHands(s) {
       <div class="progress big"><i data-prog="${cur.start},${cur.end}"></i></div>
       ${compNote(cur)}${rep}
       ${cur.notes ? `<div class="hands-notes">${noteHtml(cur.notes, stg, qtyFactor(s.calc, byId(s.recipeId)))}</div>` : ''}
-      ${stg ? `<div class="hands-ing" data-tk="${s.id}:${cur.i}">${stg.rows.map((x) => `<div data-action="tick"><span>${esc(x.name)}</span><b>${x.txt ?? fmtG(x.g)}</b></div>`).join('')}</div>` : ''}
+      ${stg ? `<div class="hands-ing" data-tk="${s.id}:${cur.i}">${stg.rows.filter((x) => !(x.key === 'water' && x.type === 'water' && !(x.g > 0.05))).map((x) => `<div data-action="tick"><span>${esc(x.name)}</span><b>${x.txt ?? fmtG(x.g)}</b></div>`).join('')}</div>` : ''}
       ${side ? `<div class="hands-sub">⇉ Nebenher: <b>${esc(side.name)}</b> ${side.start > now ? `ab ${fmtTime(side.start)}` : `· <span data-cd="${side.end}" data-cd-mode="left"></span>`}</div>` : ''}
       <div class="grow"></div>
       ${next ? `<div class="hands-sub">Danach: <b>${esc(next.name)}</b> · ${fmtTime(Math.max(next.start, cur.end))}</div>` : ''}
@@ -3191,6 +3352,7 @@ function vSettings() {
       ${feat('handsFree') ? `<div class="sub-opt">${toggle('voice', '🔊 Sprachansagen', 'Sagt im Teighände-Modus den nächsten Schritt an.')}${toggle('wakeLock', '💡 Bildschirm anlassen', 'Verhindert im Teighände-Modus das Abschalten des Displays.')}</div>` : ''}
       ${toggle('confirmEarly', '⏳ Vorzeitiges Weiter bestätigen', 'Fragt nach, wenn ein Schritt noch läuft und du schon weiter tippst.')}
       ${toggle('adjust', '🎨 Anpassen beim Backen', 'Zutaten während des Backens ändern – mit Hydration live und Übernahme ins Rezept.')}
+      ${toggle('qtyLate', '⚖️ Menge vor dem Start ändern', 'Im geplanten Backvorgang die Stückzahl noch ändern, solange kein Schritt erledigt ist.')}
       ${toggle('nightOpt', '🪄 Nachtruhe-Optimierer', 'Schlägt angepasste Kühlschrankzeiten vor.')}
       ${toggle('yeastFit', '🧪 Gärzeit & Hefe', 'Im Planer Gärzeiten ändern – die Hefemenge passt sich an.')}
       ${toggle('poke', '👆 Fingertest', 'Hilfe bei der Stückgare – passend zu Hydration, Mehl, Roggen und Kälte, mit Knopf für den nächsten Schritt.')}
@@ -3990,6 +4152,15 @@ const A = {
     Object.assign(s, { parallel: v !== 'seq', align: v === 'end' ? 'end' : '' });
     render();
   },
+  fillDur: async (el) => {
+    const r = byId(el.dataset.id);
+    if (!r) return;
+    const set = r.steps.filter((s) => !(num(s.durationMin) > 0) && TYPICAL_MIN[s.kind]);
+    set.forEach((s) => { s.durationMin = TYPICAL_MIN[s.kind]; });
+    await saveRecipe(r);
+    toast(`✓ ${set.length} Zeiten eingesetzt – im Editor jederzeit änderbar`);
+    render();
+  },
   preheatTip: (el) => { Object.assign(S.draft.steps[+el.dataset.i], { parallel: true, align: 'end' }); toast('✓ Vorheizen läuft jetzt nebenher'); render(); },
   preheatTipOff: async () => { S.settings.preheatTipOff = [...(S.settings.preheatTipOff || []), S.draft.id]; await saveSettings(); render(); },
   setCover: (el) => { S.draft.cover = el.dataset.id; render(); },
@@ -4061,6 +4232,21 @@ const A = {
   planHydSet: (el) => { if (!S.plan) return; S.plan.ov.hydration = num(el.dataset.v); S.plan.flOpen = true; toast(`Hydration für diesen Backtag: ${fmtPct(num(el.dataset.v))}`); render(); },
   // 💧 Backen: Wasser nach Mehltausch angleichen (wie „Ziel-Hydration“)
   adjHydSet: (el) => { const s = sessById(el.dataset.id); if (s) setStageHyd(s, el.dataset.st, num(el.dataset.v)); },
+  // ⚖️ Menge vor dem ersten Schritt
+  qtyOpen: (el) => { S.qtyOpen = S.qtyOpen === el.dataset.id ? null : el.dataset.id; render(); },
+  qtyStep: (el) => {
+    const s = sessById(el.dataset.id);
+    if (!s) return;
+    const n = Math.max(1, Math.round(num(s.calc.count)) + num(el.dataset.d));
+    applyQty(s, { mode: 'pieces', count: n, pieceWeight: num(s.calc.pieceWeight) });
+  },
+  // 🎨 Ausgleichen: Vorteig-Hydration bzw. Gesamt-Hydration wieder auf den Rezeptwert
+  adjFix: (el) => {
+    const s = sessById(el.dataset.id);
+    if (!s) return;
+    if (el.dataset.k === 'pf') setPfHyd(s, el.dataset.st, num(el.dataset.v));
+    else setStageHyd(s, el.dataset.fst || el.dataset.st, num(el.dataset.v));
+  },
   fInfo: (el) => { S.fInfo = S.fInfo === el.dataset.v ? '' : el.dataset.v; render(); },
   flourColor: async (el) => { const f = flourById(el.dataset.id); if (!f) return; f.color = el.dataset.v; await saveFlour(f); render(); },
   flourStock: async (el) => { const f = flourById(el.dataset.id); if (!f) return; f.stock = Math.max(0, num(f.stock) + num(el.dataset.d)); await saveFlour(f); toast(`🫙 Vorrat jetzt ${kg(f.stock)}`); render(); },
@@ -4083,7 +4269,7 @@ const A = {
     const ov = planOv(r);
     const s = {
       id: uid(), recipeId: r.id, recipeName: r.name, category: r.category, createdAt: Date.now(), startAt, status: 'active',
-      ov, calc: calcFor(planRecipe(r), ov), yeastType: r.yeastType, steps: structuredClone(planStepsBase(r)).map((x) => ({ ...x, doneAt: null })), notified: [], logId: null,
+      ov, calc: calcFor(planRecipe(r), ov), rp: isCake(r) ? undefined : structuredClone(planRecipe(r)), yeastType: r.yeastType, steps: structuredClone(planStepsBase(r)).map((x) => ({ ...x, doneAt: null })), notified: [], logId: null,
       room: S.plan.ov.room ?? '',
     };
     // 🌾 Vorrat meiner Mehle abziehen (nur wo ein Vorrat eingetragen ist)
@@ -4149,8 +4335,9 @@ const A = {
     const row = el.dataset.k === 'water' ? rows.find((r) => r.key === 'water' && r.type === 'water') : rows.find((r) => r.type === 'flour');
     if (!row) return;
     adjSet(s, st, row.key, Math.round((row.g + d) * 10) / 10).then(() => {
-      toast(`+${d} g ${el.dataset.k === 'water' ? 'Wasser' : 'Mehl'} · Hydration jetzt ${fmtPct(sessCalc(s).totals.hydration)}`);
-      if (S.hands) speak(`Hydration jetzt ${fmtNum(sessCalc(s).totals.hydration)} Prozent.`);
+      const h = hydTxt(sessCalc(s));
+      toast(`+${d} g ${el.dataset.k === 'water' ? 'Wasser' : 'Mehl'} · ${h} jetzt`);
+      if (S.hands) speak(`${h.replace(' %', ' Prozent').replace(',', ' Komma ')} jetzt.`);
     });
   },
   adjPickFlour: (el) => { const n = el.closest('.adj')?.querySelector('.adj-n'); if (n) { n.value = el.dataset.v; n.classList.add('mine'); n.style.setProperty('--fc', fColor(myF(el.dataset.v))); } },
@@ -4203,7 +4390,7 @@ const A = {
     if (old) s.adjust[st][sw] = rest;
     s.adjust[st]._add = [...(s.adjust[st]._add || []), { name, g }];
     S.adjAdd = null;
-    adjSet(s, st, '_t', Date.now()).then(() => toast(!old ? `${fmtG(g)} ${name} dazu · Hydration jetzt ${fmtPct(sessCalc(s).totals.hydration)}`
+    adjSet(s, st, '_t', Date.now()).then(() => toast(!old ? `${fmtG(g)} ${name} dazu · ${hydTxt(sessCalc(s))} jetzt`
       : rest > 0 ? `${fmtG(g)} ${name} statt ${old.name} · davon bleiben ${fmtG(rest)}` : `${name} statt ${old.name}`));
   },
   // Zutat im Hauptteig spontan dazu (nur dieser Backtag; „Ins Rezept“ übernimmt sie auf Wunsch)
@@ -4233,10 +4420,17 @@ const A = {
     if (c0.F > 0) {
       const salt = c.main.salt + ((c0.totals.salt / c0.F) * c.F - c.totals.salt);
       if (salt >= 0 && Math.abs(salt - c.main.salt) > 0.05) { msg.push(`Salz ${fmtG(salt)}`); s.adjust.main.salt = Math.round(salt * 10) / 10; }
-      const yeast = c.main.yeast + ((c0.totals.yeast / c0.F) * c.F - c.totals.yeast);
-      if (c.main.yeast > 0 && yeast >= 0 && Math.abs(yeast - c.main.yeast) > 0.05) { msg.push(`${yeastName(s.yeastType)} ${fmtG(yeast)}`); s.adjust.main.yeast = Math.round(yeast * 10) / 10; }
+      // Hefe dort angleichen, wo sie drin ist: im Hauptteig – oder (z. B. 100 % Biga) im gerade offenen Vorteig
+      const dy = (c0.totals.yeast / c0.F) * c.F - c.totals.yeast;
+      const pf = c.pfs.find((x) => x.id === el.dataset.st && x.yeast > 0);
+      const [yst, yBase] = c.main.yeast > 0 ? ['main', c.main.yeast] : pf && !stageMixed(s, pf.id) ? [pf.id, pf.yeast] : [null, 0];
+      const yeast = yBase + dy;
+      if (yst && yeast >= 0 && Math.abs(dy) > 0.05) {
+        msg.push(`${yeastName(s.yeastType)} ${fmtG(yeast)}${yst !== 'main' ? ` (${pf.pf.name || 'Vorteig'})` : ''}`);
+        s.adjust[yst] ||= {}; s.adjust[yst].yeast = Math.round(yeast * 10) / 10;
+      }
     }
-    adjSet(s, 'main', '_t', Date.now()).then(() => toast(msg.length ? `✓ ${msg.join(' · ')}` : 'Passt schon'));
+    adjSet(s, el.dataset.st || 'main', '_t', Date.now()).then(() => toast(msg.length ? `✓ ${msg.join(' · ')}` : 'Passt schon'));
   },
   adjReset: async (el) => {
     const s = sessById(el.dataset.id);
@@ -4316,6 +4510,36 @@ const A = {
     toast(`${+el.dataset.min > 0 ? '+' : ''}${el.dataset.min} min – Zeitplan angepasst`);
     render();
   },
+  // ⏰ rückwirkend erledigt (vergessen zu tippen)
+  stepDoneAt: (el) => {
+    const s = sessById(el.dataset.id), i = +el.dataset.i;
+    if (!s) return;
+    const at = Math.min(Date.now(), num(el.dataset.at));
+    finishStep(s, i, false, at).then(() => toast(`✓ Erledigt um ${fmtTime(at)} – der Plan rechnet ab da weiter`));
+  },
+  // 🕒 Backzeit verschieben: der Unterschied wird bei der längsten noch offenen Kühlschrank-Phase ausgeglichen (sonst im laufenden Schritt)
+  sessShift: (el) => {
+    const s = sessById(el.dataset.id);
+    if (!s) return;
+    const now = Date.now(), tl = planInfo(effSteps(s), s.startAt, now).tl, cur = curStep(tl);
+    if (!cur) return;
+    const open = tl.filter((x) => !x.doneAt && !isSide(x) && x.i >= cur.i);
+    const fr = open.filter((x) => x.location === 'fridge' && x.end > now).sort((a, b) => b.durationMin - a.durationMin)[0];
+    const tgt = fr || cur;
+    const info = planInfo(effSteps(s), s.startAt, now);
+    const opt = (m) => ({ label: `${m > 0 ? 'Später' : 'Früher'}: ${m > 0 ? '+' : '−'}${fmtDur(Math.abs(m))} → backen ${fmtRel(info.bakeAt + m * 60000)}`, icon: 'timer', run: async () => {
+      const st = s.steps[tgt.i], eff = effSteps(s)[tgt.i];
+      // nicht kürzer als 1 Minute und – bei laufendem Schritt – nicht vor „jetzt“
+      const minD = tgt.start <= now ? Math.ceil((now - tgt.start) / 60000) + 1 : 1;
+      const d = Math.max(minD - num(eff.durationMin), m);
+      st.shiftMin = num(st.shiftMin) + d;
+      await saveSession(s);
+      toast(d === m ? `🕒 „${tgt.name}“ ${d > 0 ? '+' : '−'}${fmtDur(Math.abs(d))}` : `🕒 Nur ${fmtDur(Math.abs(d))} möglich – „${tgt.name}“ ist schon so weit`);
+      render();
+    } });
+    sheet('Backzeit verschieben', [opt(30), opt(60), opt(120), opt(180), opt(-30), opt(-60)],
+      `Wird bei <b>${esc(tgt.name)}</b>${fr ? ' (Kühlschrank – dort schadet die Verschiebung am wenigsten)' : ' (laufender Schritt)'} ausgeglichen.${!fr && tgt.location !== 'oven' ? '<br><small class="muted">Tipp: Bei Raumtemperatur reift der Teig weiter – für mehr als ca. 1 h später den Teig lieber kühl stellen.</small>' : ''}`);
+  },
   sessStartNow: async (el) => { const s = sessById(el.dataset.id); s.startAt = Date.now(); s.createdAt = Date.now(); await saveSession(s); render(); },
   sessFinish: async (el) => { const s = sessById(el.dataset.id); s.status = 'done'; await saveSession(s); location.hash = '#/bake'; },
   sessCancel: async (el) => {
@@ -4331,6 +4555,7 @@ const A = {
   sessMenu: (el) => {
     const s = sessById(el.dataset.id);
     sheet(s.recipeName, [
+      ...(s.status === 'active' && curStep(planInfo(effSteps(s), s.startAt, Date.now()).tl) ? [{ label: 'Backzeit verschieben (später/früher)', icon: 'timer', run: () => setTimeout(() => A.sessShift({ dataset: { id: s.id } }), 50) }] : []),
       { label: 'In Kalender eintragen (Wecker)', icon: 'cal', run: () => A.sessIcs({ dataset: { id: s.id } }) },
       ...(byId(s.recipeId) ? [{ label: 'Rezept öffnen', icon: 'book', run: () => { location.hash = `#/r/${s.recipeId}`; } }] : []),
       { label: 'Neu starten (Startzeit jetzt)', icon: 'timer', run: async () => { if (!confirm('Alle Schritte zurücksetzen und jetzt neu starten?')) return; s.startAt = Date.now(); s.createdAt = Date.now(); s.steps.forEach((x) => { x.doneAt = null; x.shiftMin = 0; }); s.status = 'active'; await saveSession(s); render(); } },
@@ -4827,10 +5052,36 @@ const CHANGES = {
     if (!(v >= 0)) { toast('Bitte eine Menge ab 0 eingeben'); render(); return; }
     adjSet(s, el.dataset.st, el.dataset.k, Math.round(v * 100) / 100);
   },
+  stepDoneAtTime: (el) => {
+    const s = sessById(el.dataset.id), i = +el.dataset.i, m = /^(\d{1,2}):(\d{2})$/.exec(el.value || '');
+    if (!s || !m) return;
+    const now = Date.now(), cur = planInfo(effSteps(s), s.startAt, now).tl.find((x) => x.i === i);
+    const d = new Date(); d.setHours(+m[1], +m[2], 0, 0);
+    let at = d.getTime();
+    if (at > now) at -= 86400000; // Uhrzeit liegt in der Zukunft → war gestern
+    if (!cur || at < cur.start) { toast(`Der Schritt hat erst um ${fmtTime(cur?.start)} begonnen`); render(); return; }
+    finishStep(s, i, false, at).then(() => toast(`✓ Erledigt um ${fmtTime(at)} – der Plan rechnet ab da weiter`));
+  },
+  qtyCount: (el) => {
+    const s = sessById(el.dataset.id), n = Math.round(num(el.value));
+    if (!s || !(n >= 1)) { toast('Bitte mindestens 1 Stück'); render(); return; }
+    applyQty(s, { mode: 'pieces', count: n, pieceWeight: num(s.calc.pieceWeight) });
+  },
+  qtyWeight: (el) => {
+    const s = sessById(el.dataset.id), g = num(el.value);
+    if (!s || !(g > 0)) { toast('Bitte ein Gewicht über 0 eingeben'); render(); return; }
+    applyQty(s, { mode: 'pieces', count: Math.round(num(s.calc.count)), pieceWeight: g });
+  },
+  qtyFlour: (el) => {
+    const s = sessById(el.dataset.id), g = num(el.value);
+    if (!s || !(g > 0)) { toast('Bitte eine Mehlmenge über 0 eingeben'); render(); return; }
+    applyQty(s, { mode: 'flour', flour: g });
+  },
   adjHyd: (el) => {
     const s = sessById(el.dataset.id);
     if (!s || !(num(el.value) > 0)) { render(); return; }
-    setStageHyd(s, el.dataset.st, num(el.value));
+    if (el.dataset.k === 'pf') setPfHyd(s, el.dataset.st, num(el.value));
+    else setStageHyd(s, el.dataset.st, num(el.value));
   },
   cult: async (el) => {
     const c = cultById(el.dataset.id), k = el.dataset.k;
